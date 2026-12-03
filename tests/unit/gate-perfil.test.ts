@@ -34,9 +34,17 @@ describe("gate do Calcular: Perfil obrigatório", () => {
   it("falta só a que não foi respondida", () => {
     const f = {
       ...BASE,
-      perfilEscolhido: { ...perfilEscolhidoTodos(true), condutor: false },
+      perfilEscolhido: { ...perfilEscolhidoTodos(true), garagem: false },
     };
-    expect(camposFaltantesCalculo(f)).toEqual(["Principal condutor"]);
+    expect(camposFaltantesCalculo(f)).toEqual(["Garagem"]);
+  });
+
+  it("os switches (proprietário, condutor, corretor, jovens) não bloqueiam nem entram em PERFIL_CAMPOS", () => {
+    const chaves = PERFIL_CAMPOS.map((c) => c.chave) as string[];
+    for (const k of ["proprietario", "condutor", "corretor", "jovens"]) {
+      expect(chaves).not.toContain(k);
+    }
+    expect(camposFaltantesCalculo({ ...BASE })).toEqual([]);
   });
 
   it("tudo respondido libera", () => {
