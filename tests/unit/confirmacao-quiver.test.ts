@@ -82,6 +82,14 @@ describe("montarConfirmacaoQuiver", () => {
     expect(c.avisos).toEqual([]);
   });
 
+  it("Modelo usa o nome do veículo e nunca os códigos do formulário", () => {
+    const f = form({ marca: "23", modelo: "6175", anoModelo: "2015" });
+    const com = montarConfirmacaoQuiver(f, RES, DADOS, { veiculoNome: "GM COBALT LTZ 2015" });
+    expect(valor(com, "Dados do veículo", "Modelo")).toBe("GM COBALT LTZ 2015");
+    const sem = montarConfirmacaoQuiver(f, RES, DADOS);
+    expect(valor(sem, "Dados do veículo", "Modelo")).toBe("—");
+  });
+
   it("sexo do condutor segue o segurado quando condutor é o mesmo", () => {
     const c = montarConfirmacaoQuiver(BASE, RES, DADOS);
     expect(valor(c, "Perfil", "Sexo do condutor")).toBe("Masculino");

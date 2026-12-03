@@ -27,6 +27,7 @@ type Props = {
   propostaId: string;
   /** `Form` do wizard só para "Modelo" — o resto vem da proposta persistida. */
   f: Form;
+  veiculoNome?: string;
 };
 
 // Espelha `transmResultado()` do protótipo V12 (`cotecerto_prototipo_v12.html`,
@@ -35,7 +36,7 @@ type Props = {
 // demonstração — aqui eles vêm de `propostas` de verdade e mostram "—"
 // enquanto a integração que os preenche (V12.1.16/17/20) não estiver ligada.
 // Nunca simular status (V12.1.28).
-export function TransmissaoTransmitidaCard({ propostaId, f }: Props) {
+export function TransmissaoTransmitidaCard({ propostaId, f, veiculoNome }: Props) {
   const { data: proposta, isLoading, error } = useProposta(propostaId);
   const { session, role } = useAuth();
   const doc = useDocumentoProposta(propostaId, proposta?.transmitida_em ?? null);
@@ -106,7 +107,7 @@ export function TransmissaoTransmitidaCard({ propostaId, f }: Props) {
         </div>
         <div className="doc-li">
           <span>Modelo</span>
-          <strong>{f.modelo || "—"}</strong>
+          <strong>{veiculoNome || "—"}</strong>
         </div>
         <div className="doc-li">
           <span>Seguradora / produto</span>

@@ -18,6 +18,7 @@ type Props = {
   resultado: ResultadoTransmissaoEstado | null;
   tentarNovamente: () => void;
   f: Form;
+  veiculoNome?: string;
   /** Tentativa em aberto: alimenta os passos reais do robô. */
   tentativaId?: string | null;
 };
@@ -36,11 +37,18 @@ export function TransmissaoResultado({
   resultado,
   tentarNovamente,
   f,
+  veiculoNome,
   tentativaId,
 }: Props) {
   const progresso = useTransmissaoProgresso(resultado ? null : tentativaId);
   if (resultado?.status === "transmitida" && resultado.propostaId) {
-    return <TransmissaoTransmitidaCard propostaId={resultado.propostaId} f={f} />;
+    return (
+      <TransmissaoTransmitidaCard
+        propostaId={resultado.propostaId}
+        f={f}
+        veiculoNome={veiculoNome}
+      />
+    );
   }
 
   return (
