@@ -36,6 +36,8 @@ type Props = {
   f: Form;
   // Valor FIPE da tabela (estado de `useFipe`, fora do `Form`) — só exibição.
   fipeValor?: string;
+  // Descrição do veículo com NOMES (marca/modelo/ano); `Form` só guarda códigos.
+  veiculoNome?: string;
   oferta: OfertaTransmissao;
   enviando: boolean;
   erroEnvio: string | null;
@@ -63,6 +65,7 @@ type Props = {
 export function StepTransmissao({
   f,
   fipeValor,
+  veiculoNome,
   oferta,
   enviando,
   erroEnvio,
@@ -163,6 +166,7 @@ export function StepTransmissao({
         resultado={resultadoTransmissao}
         tentarNovamente={tentarNovamente}
         f={f}
+        veiculoNome={veiculoNome}
         tentativaId={tentativaId}
       />
     );
@@ -173,6 +177,7 @@ export function StepTransmissao({
         resultado={oferta.resultado}
         dados={dadosComplementares}
         fipeValor={fipeValor}
+        veiculoNome={veiculoNome}
         formaPagamento={oferta.formaPagamento}
         parcelas={oferta.parcelas}
         premio={oferta.premio}
@@ -207,6 +212,7 @@ export function StepTransmissao({
       <TransmissaoDadosComplementares
         inicial={dadosComplementares}
         f={f}
+        veiculoNome={veiculoNome}
         resultado={oferta.resultado}
         formaPagamento={oferta.formaPagamento}
         parcelas={oferta.parcelas}

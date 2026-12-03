@@ -17,7 +17,7 @@ export type ConfirmacaoQuiver = {
 
 export const VAZIO = "—";
 
-export type ExtrasConfirmacao = { fipeValor?: string };
+export type ExtrasConfirmacao = { fipeValor?: string; veiculoNome?: string };
 
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -67,7 +67,7 @@ export function montarConfirmacaoQuiver(
 ): ConfirmacaoQuiver {
   const produto = (resultado.produto ?? "").trim();
   const condutorMesmo = f.condutorMesmo !== "nao";
-  const modelo = [f.marca, f.modelo, f.anoModelo].filter(Boolean).join(" ");
+  const modelo = extras.veiculoNome ?? "";
 
   const veiculo: BlocoConfirmacao = {
     titulo: "Dados do veículo",

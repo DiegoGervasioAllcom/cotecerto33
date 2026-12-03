@@ -45,6 +45,8 @@ export type { DadosComplementaresTransmissao } from "../TransmissaoDadosCompleme
 
 type Props = {
   f: Form;
+  /** Marca/modelo/ano por nome (o `Form` só tem códigos). */
+  veiculoNome?: string;
   resultado: ResultadoCalculo;
   formaPagamento: string;
   parcelas: string;
@@ -70,6 +72,7 @@ type Erros = Partial<
 
 export function TransmissaoDadosComplementares({
   f,
+  veiculoNome,
   resultado,
   formaPagamento,
   parcelas,
@@ -442,11 +445,7 @@ export function TransmissaoDadosComplementares({
       <div className="wizard-grid cols-3">
         <div className="field-group" style={{ gridColumn: "span 3" }}>
           <label>Modelo</label>
-          <input
-            className="input"
-            value={[f.marca, f.modelo, f.anoModelo].filter(Boolean).join(" ")}
-            disabled
-          />
+          <input className="input" value={veiculoNome || "—"} disabled />
         </div>
         <div className="field-group">
           <label>Placa</label>

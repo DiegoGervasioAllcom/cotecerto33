@@ -40,6 +40,7 @@ import {
   type OfertaTransmissao,
 } from "@/components/venda/novo-lead/steps/StepCalculo";
 import type { RascunhoDadosTransmissao } from "@/lib/transmissao-rascunho";
+import { descricaoVeiculo } from "@/lib/veiculo-descricao";
 import { StepTransmissao } from "@/components/venda/novo-lead/steps/transmissao/StepTransmissao";
 import type { DadosComplementaresTransmissao } from "@/components/venda/novo-lead/steps/transmissao/TransmissaoDadosComplementares";
 import type { ResultadoTransmissaoEstado } from "@/components/venda/novo-lead/steps/transmissao/TransmissaoResultado";
@@ -711,6 +712,7 @@ function Page() {
             <StepTransmissao
               f={f}
               fipeValor={fipeValor}
+              veiculoNome={descricaoVeiculo(f, marcas, modelos)}
               oferta={oferta}
               enviando={enviandoProposta}
               erroEnvio={erroProposta}

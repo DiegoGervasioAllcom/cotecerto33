@@ -10,6 +10,7 @@ type Props = {
   resultado: ResultadoCalculo;
   dados: DadosComplementaresTransmissao | null;
   fipeValor?: string;
+  veiculoNome?: string;
   formaPagamento: string;
   parcelas: string;
   premio: number | undefined;
@@ -42,6 +43,7 @@ export function TransmissaoConfirmacao({
   resultado,
   dados,
   fipeValor,
+  veiculoNome,
   formaPagamento,
   parcelas,
   premio,
@@ -52,7 +54,7 @@ export function TransmissaoConfirmacao({
   onAvancarPagamento,
   onConfirmarTransmitir,
 }: Props) {
-  const conf = montarConfirmacaoQuiver(f, resultado, dados, { fipeValor });
+  const conf = montarConfirmacaoQuiver(f, resultado, dados, { fipeValor, veiculoNome });
   const vigencia = `${formatarDataBr(f.vigIni)} até ${formatarDataBr(f.vigFim)}`;
   return (
     <>
