@@ -100,26 +100,14 @@ export function StepPerfil({
       >
         Proprietário do veículo
       </div>
-      <div className="wizard-grid">
-        <div className="field-group full">
-          <label>
-            O segurado é o proprietário do veículo?<span className="req">*</span>
-          </label>
-          <select
-            className="input"
-            value={f.perfilEscolhido.proprietario ? (f.segProprietario ? "sim" : "nao") : ""}
-            onChange={(e) => {
-              if (e.target.value) up("segProprietario", e.target.value === "sim");
-              escolher("proprietario", e.target.value !== "");
-            }}
-          >
-            <option value="">Selecione</option>
-            <option value="sim">Sim</option>
-            <option value="nao">Não</option>
-          </select>
-        </div>
-      </div>
-      {f.perfilEscolhido.proprietario && !f.segProprietario && (
+      <label
+        className={`switch ${f.segProprietario ? "on" : ""}`}
+        onClick={() => up("segProprietario", !f.segProprietario)}
+      >
+        <span className="track"></span>
+        <span className="label">O segurado é o proprietário do veículo</span>
+      </label>
+      {!f.segProprietario && (
         <div style={{ marginTop: 10 }}>
           <div className="wizard-grid">
             <div className="field-group">
@@ -268,24 +256,25 @@ export function StepPerfil({
       </div>
       <div className="wizard-grid">
         <div className="field-group full">
-          <label>
-            O segurado é o principal condutor do veículo?<span className="req">*</span>
-          </label>
-          <select
-            className="input"
+          <label
+            className={`switch ${f.condutorMesmo === "sim" ? "on" : ""}`}
             data-tour="perfil-condutor"
-            value={f.perfilEscolhido.condutor ? f.condutorMesmo : ""}
-            onChange={(e) => {
-              if (e.target.value) up("condutorMesmo", e.target.value as "sim" | "nao");
-              escolher("condutor", e.target.value !== "");
+            role="switch"
+            aria-checked={f.condutorMesmo === "sim"}
+            tabIndex={0}
+            onClick={() => up("condutorMesmo", f.condutorMesmo === "sim" ? "nao" : "sim")}
+            onKeyDown={(e) => {
+              if (e.key === " " || e.key === "Enter") {
+                e.preventDefault();
+                up("condutorMesmo", f.condutorMesmo === "sim" ? "nao" : "sim");
+              }
             }}
           >
-            <option value="">Selecione</option>
-            <option value="sim">Sim</option>
-            <option value="nao">Não</option>
-          </select>
+            <span className="track"></span>
+            <span className="label">O segurado é o principal condutor do veículo</span>
+          </label>
         </div>
-        {f.perfilEscolhido.condutor && f.condutorMesmo === "nao" && (
+        {f.condutorMesmo === "nao" && (
           <>
             <div className="field-group">
               <label>Relação do condutor com o segurado</label>
@@ -557,44 +546,29 @@ export function StepPerfil({
         </>
       )}
 
-      <div className="wizard-grid" style={{ marginTop: 14 }}>
-        <div className="field-group full">
-          <label>
-            Seguro do corretor ou pessoa com relacionamento próximo?<span className="req">*</span>
-          </label>
-          <select
-            className="input"
-            value={f.perfilEscolhido.corretor ? f.seguroCorretorProximo : ""}
-            onChange={(e) => {
-              if (e.target.value) up("seguroCorretorProximo", e.target.value as "sim" | "nao");
-              escolher("corretor", e.target.value !== "");
-            }}
-          >
-            <option value="">Selecione</option>
-            <option value="sim">Sim</option>
-            <option value="nao">Não</option>
-          </select>
-        </div>
-        <div className="field-group full">
-          <label>
-            Existem pessoas na faixa etária de 17 a 25 anos, que residem ou não com o condutor?
-            <span className="req">*</span>
-          </label>
-          <select
-            className="input"
-            value={f.perfilEscolhido.jovens ? f.jovens1825 : ""}
-            onChange={(e) => {
-              if (e.target.value) up("jovens1825", e.target.value as "sim" | "nao");
-              escolher("jovens", e.target.value !== "");
-            }}
-          >
-            <option value="">Selecione</option>
-            <option value="sim">Sim</option>
-            <option value="nao">Não</option>
-          </select>
-        </div>
+      <div style={{ marginTop: 14 }}>
+        <label
+          className={`switch ${f.seguroCorretorProximo === "sim" ? "on" : ""}`}
+          onClick={() =>
+            up("seguroCorretorProximo", f.seguroCorretorProximo === "sim" ? "nao" : "sim")
+          }
+        >
+          <span className="track"></span>
+          <span className="label">Seguro do corretor ou pessoa com relacionamento próximo</span>
+        </label>
       </div>
-      {f.perfilEscolhido.jovens && f.jovens1825 === "sim" && (
+      <div style={{ marginTop: 12 }}>
+        <label
+          className={`switch ${f.jovens1825 === "sim" ? "on" : ""}`}
+          onClick={() => up("jovens1825", f.jovens1825 === "sim" ? "nao" : "sim")}
+        >
+          <span className="track"></span>
+          <span className="label">
+            Existem pessoas na faixa etária de 17 a 25 anos, que residem ou não com o condutor?
+          </span>
+        </label>
+      </div>
+      {f.jovens1825 === "sim" && (
         <div style={{ marginTop: 10 }}>
           <div
             className="card"

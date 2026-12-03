@@ -215,22 +215,14 @@ export const SEGURADORAS = ["Porto Seguro", "Azul Seguros", "Bradesco Auto", "HD
 /** Perguntas do Perfil que o vendedor responde explicitamente (obrigatórias no Calcular). */
 export const PERFIL_CAMPOS = [
   { chave: "garagem", label: "Garagem" },
-  { chave: "proprietario", label: "Proprietário do veículo" },
-  { chave: "condutor", label: "Principal condutor" },
   { chave: "residencia", label: "Tipo de residência" },
-  { chave: "corretor", label: "Seguro do corretor ou relacionamento próximo" },
-  { chave: "jovens", label: "Pessoas de 17 a 25 anos" },
 ] as const;
 
 export type PerfilEscolhido = Record<(typeof PERFIL_CAMPOS)[number]["chave"], boolean>;
 
 export const perfilEscolhidoTodos = (v: boolean): PerfilEscolhido => ({
   garagem: v,
-  proprietario: v,
-  condutor: v,
   residencia: v,
-  corretor: v,
-  jovens: v,
 });
 
 /** Perguntas de "Uso do veículo" que o vendedor responde explicitamente. */

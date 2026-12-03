@@ -44,7 +44,7 @@ describe("escolhas pendentes (persistência no banco)", () => {
 
   it("cotação nunca salva pelo wizard (lead distribuído): tudo pendente", () => {
     const chaves = todasPendentes();
-    expect(chaves).toHaveLength(14);
+    expect(chaves).toHaveLength(10);
     expect(chaves).toEqual(chavesPendentes(todos(false)));
     expect(aplicarPendentes(chaves)).toEqual(todos(false));
   });
@@ -77,5 +77,25 @@ describe("gate: Tipo de seguro, cálculo e combustível", () => {
   });
   it("tudo respondido libera", () => {
     expect(camposFaltantesCalculo(BASE)).toEqual([]);
+  });
+});
+
+describe("chaves de switch antigas em campos_pendentes", () => {
+  it("rascunho com perfil:proprietario/condutor/corretor/jovens pendentes é ignorado", () => {
+    const r = aplicarPendentes([
+      "perfil:proprietario",
+      "perfil:condutor",
+      "perfil:corretor",
+      "perfil:jovens",
+    ]);
+    expect(Object.values(r.perfilEscolhido).every(Boolean)).toBe(true);
+    expect(chavesPendentes(r)).toEqual([]);
+  });
+
+  it("todasPendentes não lista mais os 4 switches", () => {
+    const t = todasPendentes();
+    for (const k of ["proprietario", "condutor", "corretor", "jovens"]) {
+      expect(t).not.toContain(`perfil:${k}`);
+    }
   });
 });

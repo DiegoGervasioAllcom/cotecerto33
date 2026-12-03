@@ -67,3 +67,13 @@ describe("cotar mobile: defaults x gate", () => {
     expect(faltantesDoPasso(3, formPadraoMobile())).toEqual([]);
   });
 });
+
+describe("padrões dos switches do Perfil", () => {
+  it("voltaram aos valores de partida", () => {
+    const f = formPadraoMobile();
+    expect(f.segProprietario).toBe(true);
+    expect(f.condutorMesmo).toBe("sim");
+    expect(f.seguroCorretorProximo).toBe("nao");
+    expect(f.jovens1825).toBe("nao");
+  });
+});
