@@ -41,6 +41,45 @@ test.describe("integração de placa — passo Veículo", () => {
     await limparPersona(vendedor);
   });
 
+  // FIPE determinística: o CI não alcança a parallelum (Cloudflare) e a BrasilAPI oscila.
+  // Marcas e modelos vêm da BrasilAPI; anos e valor, da parallelum (melhor esforço).
+  test.beforeEach(async ({ page }) => {
+    await page.route("https://brasilapi.com.br/api/fipe/**", (r) => {
+      const url = r.request().url();
+      if (url.includes("/marcas/v1/"))
+        return r.fulfill({
+          json: [
+            { valor: "21", nome: "Fiat" },
+            { valor: "23", nome: "GM - Chevrolet" },
+          ],
+        });
+      if (url.endsWith("/veiculos/v1/carros/21"))
+        return r.fulfill({
+          json: [
+            { valor: "7001", modelo: "Toro Freedom 1.8 16V Flex Aut." },
+            { valor: "7002", modelo: "Toro Freedom 2.0 16V 4x2 TB Diesel Mec." },
+          ],
+        });
+      return r.fulfill({
+        json: [
+          { valor: "6174", modelo: "COBALT LTZ 1.8 8V Econo.Flex 4p Aut." },
+          { valor: "6175", modelo: "COBALT LTZ 1.8 8V Econo.Flex 4p Mec." },
+        ],
+      });
+    });
+    await page.route("https://parallelum.com.br/fipe/api/v1/**", (r) => {
+      if (r.request().url().endsWith("/anos"))
+        return r.fulfill({
+          json: [
+            { codigo: "2015-5", nome: "2015 Flex" },
+            { codigo: "2019-5", nome: "2019 Flex" },
+            { codigo: "2019-3", nome: "2019 Diesel" },
+          ],
+        });
+      return r.fulfill({ json: { Valor: "R$ 43.399,00" } });
+    });
+  });
+
   test("a placa preenche os dados do veículo e pede a versão FIPE", async ({ page }) => {
     await loginAs(page, vendedor.email, vendedor.senha);
     await expect(page).not.toHaveURL(/\/auth/, { timeout: 15_000 });
@@ -101,7 +140,7 @@ test.describe("integração de placa — passo Veículo", () => {
     // for o que a FIPE devolve (flex é "-5"; montar "-1" à mão deixava vazio).
     // O preço nominal varia na fonte externa; o contrato estável aqui é haver
     // um valor monetário positivo após a escolha da versão.
-    await expect(page.locator('input[placeholder="Preenche via FIPE"]')).toHaveValue(
+    await expect(page.locator('input[placeholder^="Preenche via FIPE"]')).toHaveValue(
       /R\$\s*[1-9]\d{0,2}(?:\.\d{3})*,\d{2}/,
       { timeout: 30_000 },
     );

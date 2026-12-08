@@ -196,7 +196,7 @@ test.describe.serial("mobile — fluxo completo /m/cotar até o cálculo", () =>
     await expect(page.getByText(/passo 2 de 5/i)).toBeVisible({ timeout: 15_000 });
     if (tipo === "Moto") {
       // Trocar o ramo recarrega as marcas (tabela de motos); espera antes de consultar a placa.
-      const marcasMoto = page.waitForResponse(/fipe\/api\/v1\/motos\/marcas$/);
+      const marcasMoto = page.waitForResponse(/brasilapi\.com\.br\/api\/fipe\/marcas\/v1\/motos$/);
       await page.getByRole("radio", { name: "Moto", exact: true }).click();
       await marcasMoto;
     }
