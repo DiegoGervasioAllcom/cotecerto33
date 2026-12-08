@@ -2,6 +2,7 @@ import { useState } from "react";
 import { maskAno, maskPlaca } from "@/components/venda/novo-lead/masks";
 import type { StatusPlaca } from "@/components/venda/novo-lead/hooks/useConsultaPlaca";
 import type { Form } from "@/components/venda/novo-lead/types";
+import { useMarcaModeloManual } from "@/components/venda/novo-lead/useMarcaModeloManual";
 import type { PrecificadorFipe } from "@/lib/placa-decodificador";
 import { Campo, Escolha } from "./Campo";
 import type { RamoMobile } from "./defaults";
@@ -15,6 +16,11 @@ type Props = {
   marcas: { codigo: string; nome: string }[];
   modelos: { codigo: number; nome: string }[];
   fipeValor: string;
+  setFipeValor: (v: string) => void;
+  catalogoErro: boolean;
+  onTentarCatalogo: () => void;
+  setMarcas: React.Dispatch<React.SetStateAction<{ codigo: string; nome: string }[]>>;
+  setModelos: React.Dispatch<React.SetStateAction<{ codigo: number; nome: string }[]>>;
   placaConsultando: boolean;
   placaStatus: StatusPlaca | null;
   placaVersoes: PrecificadorFipe[];
@@ -25,8 +31,18 @@ type Props = {
 export function PassoVeiculo(p: Props) {
   const { f, up, erros } = p;
   const [manual, setManual] = useState(false);
+  const man = useMarcaModeloManual({
+    f,
+    up,
+    marcas: p.marcas,
+    modelos: p.modelos,
+    catalogoErro: p.catalogoErro,
+    setMarcas: p.setMarcas,
+    setModelos: p.setModelos,
+  });
   const identificado = !!f.marca && !!f.modelo && !!f.anoFab;
-  const mostrarFipe = manual || (!identificado && !p.placaConsultando && f.placa.length >= 7);
+  const mostrarFipe =
+    manual || p.catalogoErro || (!identificado && !p.placaConsultando && f.placa.length >= 7);
   return (
     <>
       <Campo label="Tipo de veículo">
@@ -59,6 +75,16 @@ export function PassoVeiculo(p: Props) {
           placeholder="ABC1D23"
         />
       </Campo>
+      {p.catalogoErro && (
+        <div className="m-card" role="alert">
+          <div className="m-card-sub">
+            Não foi possível carregar a lista FIPE. Digite marca e modelo para seguir.
+          </div>
+          <button type="button" className="m-link" onClick={p.onTentarCatalogo}>
+            Tentar de novo
+          </button>
+        </div>
+      )}
       {p.placaVersoes.length > 0 && (
         <div className="m-field">
           <span className="m-label">Escolha a versão do veículo</span>
@@ -92,36 +118,61 @@ export function PassoVeiculo(p: Props) {
       {mostrarFipe && (
         <>
           <Campo label="Marca (tabela FIPE)">
-            <select
-              className="m-select"
-              value={f.marca}
-              onChange={(e) => {
-                up("marca", e.target.value);
-                up("modelo", "");
-              }}
-            >
-              <option value="">Selecione</option>
-              {p.marcas.map((m) => (
-                <option key={m.codigo} value={m.codigo}>
-                  {m.nome}
-                </option>
-              ))}
-            </select>
+            {man.marcaTexto ? (
+              <input
+                className="m-input"
+                maxLength={150}
+                value={man.nomeMarca}
+                onChange={(e) => man.digitarMarca(e.target.value)}
+                placeholder="Digite a marca"
+              />
+            ) : (
+              <select
+                className="m-select"
+                value={f.marca}
+                onChange={(e) => {
+                  up("marca", e.target.value);
+                  up("modelo", "");
+                }}
+              >
+                <option value="">Selecione</option>
+                {p.marcas.map((m) => (
+                  <option key={m.codigo} value={m.codigo}>
+                    {m.nome}
+                  </option>
+                ))}
+              </select>
+            )}
           </Campo>
           <Campo label="Modelo">
-            <select
-              className="m-select"
-              value={f.modelo}
-              disabled={!f.marca}
-              onChange={(e) => up("modelo", e.target.value)}
-            >
-              <option value="">Selecione</option>
-              {p.modelos.map((m) => (
-                <option key={m.codigo} value={String(m.codigo)}>
-                  {m.nome}
-                </option>
-              ))}
-            </select>
+            {man.modeloTexto ? (
+              <input
+                className="m-input"
+                maxLength={150}
+                value={man.nomeModelo}
+                onChange={(e) => man.digitarModelo(e.target.value)}
+                placeholder="Digite o modelo"
+              />
+            ) : (
+              <select
+                className="m-select"
+                value={f.modelo}
+                disabled={!f.marca}
+                onChange={(e) => up("modelo", e.target.value)}
+              >
+                <option value="">Selecione</option>
+                {p.modelos.map((m) => (
+                  <option key={m.codigo} value={String(m.codigo)}>
+                    {m.nome}
+                  </option>
+                ))}
+              </select>
+            )}
+            {!man.marcaTexto && (
+              <button type="button" className="m-link" onClick={man.ativarManual}>
+                Não encontrou? Digitar manualmente
+              </button>
+            )}
           </Campo>
           <Campo label="Ano do modelo">
             <input

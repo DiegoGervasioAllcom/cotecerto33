@@ -74,26 +74,27 @@ async function mockarExternos(page: Page) {
       },
     }),
   );
+  // Marcas e modelos: BrasilAPI.
+  await page.route("https://brasilapi.com.br/api/fipe/**", (r) => {
+    const url = r.request().url();
+    const moto = url.includes("/motos");
+    if (url.includes("/marcas/v1/"))
+      return r.fulfill({
+        json: moto ? [{ valor: "101", nome: "Honda" }] : [{ valor: "23", nome: "GM - Chevrolet" }],
+      });
+    return r.fulfill({
+      json: moto
+        ? [{ valor: "5000", modelo: "CG 160 FAN Flex" }]
+        : [
+            { valor: "4001", modelo: "COBALT LTZ 1.8 8V Econo.Flex 4p Mec." },
+            { valor: "4002", modelo: "COBALT LTZ 1.8 8V Econo.Flex 4p Aut." },
+          ],
+    });
+  });
+  // Anos/valor: parallelum (melhor esforço).
   await page.route("https://parallelum.com.br/fipe/api/v1/**", (r) => {
     const url = r.request().url();
     const moto = url.includes("/motos/");
-    if (url.endsWith("/marcas"))
-      return r.fulfill({
-        json: moto
-          ? [{ codigo: "101", nome: "Honda" }]
-          : [{ codigo: "23", nome: "GM - Chevrolet" }],
-      });
-    if (url.endsWith("/modelos"))
-      return r.fulfill({
-        json: {
-          modelos: moto
-            ? [{ codigo: 5000, nome: "CG 160 FAN Flex" }]
-            : [
-                { codigo: 4001, nome: "COBALT LTZ 1.8 8V Econo.Flex 4p Mec." },
-                { codigo: 4002, nome: "COBALT LTZ 1.8 8V Econo.Flex 4p Aut." },
-              ],
-        },
-      });
     if (url.endsWith("/anos"))
       return r.fulfill({ json: [{ codigo: moto ? "2022-1" : "2015-1", nome: "x" }] });
     return r.fulfill({ json: { Valor: moto ? "R$ 15.000,00" : "R$ 43.399,00" } });

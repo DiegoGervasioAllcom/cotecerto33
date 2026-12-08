@@ -6,6 +6,7 @@ import { AcessoriosFold } from "@/components/venda/novo-lead/steps/veiculo/Acess
 import { BOTAO_BUSCAR_STYLE } from "@/components/venda/novo-lead/botaoBuscar";
 import type { Form } from "@/components/venda/novo-lead/types";
 import type { StatusPlaca } from "@/components/venda/novo-lead/hooks/useConsultaPlaca";
+import { MarcaModeloFields } from "@/components/venda/novo-lead/steps/veiculo/MarcaModeloFields";
 import type { PrecificadorFipe } from "@/lib/placa-decodificador";
 
 type Props = {
@@ -15,6 +16,12 @@ type Props = {
   marcas: { codigo: string; nome: string }[];
   modelos: { codigo: number; nome: string }[];
   fipeValor: string;
+  setFipeValor: (v: string) => void;
+  /** Catálogo FIPE não carregou: libera marca/modelo em texto livre. */
+  catalogoErro: boolean;
+  onTentarCatalogo: () => void;
+  setMarcas: React.Dispatch<React.SetStateAction<{ codigo: string; nome: string }[]>>;
+  setModelos: React.Dispatch<React.SetStateAction<{ codigo: number; nome: string }[]>>;
   /** Integração de placa (useConsultaPlaca). */
   placaConsultando: boolean;
   placaStatus: StatusPlaca | null;
@@ -39,6 +46,11 @@ export function StepVeiculo({
   marcas,
   modelos,
   fipeValor,
+  setFipeValor,
+  catalogoErro,
+  onTentarCatalogo,
+  setMarcas,
+  setModelos,
   placaConsultando,
   placaStatus,
   placaVersoes,
@@ -51,6 +63,15 @@ export function StepVeiculo({
       <div className="sub">
         Marca / Modelo via Tabela FIPE. Valor sugerido aparece automaticamente.
       </div>
+      {catalogoErro && (
+        <div className="hint" role="alert" style={{ color: "var(--alert)", padding: "6px 0" }}>
+          Não foi possível carregar a lista de marcas/modelos da FIPE. Você pode digitar marca e
+          modelo manualmente e seguir com a cotação.{" "}
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onTentarCatalogo}>
+            Tentar de novo
+          </button>
+        </div>
+      )}
       <div className="wizard-grid">
         <div className="field-group">
           <label>Placa</label>
@@ -186,44 +207,15 @@ export function StepVeiculo({
             </div>
           </>
         )}
-        <div className="field-group">
-          <label>
-            Marca<span className="req">*</span>
-          </label>
-          <select
-            className="input"
-            value={f.marca}
-            onChange={(e) => {
-              up("marca", e.target.value);
-              up("modelo", "");
-            }}
-          >
-            <option value="">Selecione</option>
-            {marcas.map((m) => (
-              <option key={m.codigo} value={m.codigo}>
-                {m.nome}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field-group full">
-          <label>
-            Modelo<span className="req">*</span>
-          </label>
-          <select
-            className="input"
-            value={f.modelo}
-            onChange={(e) => up("modelo", e.target.value)}
-            disabled={!f.marca}
-          >
-            <option value="">{f.marca ? "Selecione" : "Selecione a marca antes"}</option>
-            {modelos.map((m) => (
-              <option key={m.codigo} value={m.codigo}>
-                {m.nome}
-              </option>
-            ))}
-          </select>
-        </div>
+        <MarcaModeloFields
+          f={f}
+          up={up}
+          marcas={marcas}
+          modelos={modelos}
+          catalogoErro={catalogoErro}
+          setMarcas={setMarcas}
+          setModelos={setModelos}
+        />
         <div className="field-group">
           <label>
             Ano modelo<span className="req">*</span>
@@ -298,9 +290,9 @@ export function StepVeiculo({
           <input
             className="input"
             value={fipeValor}
-            readOnly
-            style={{ background: "var(--offwhite)" }}
-            placeholder="Preenche via FIPE"
+            maxLength={100}
+            onChange={(e) => setFipeValor(e.target.value)}
+            placeholder="Preenche via FIPE ou digite (ex.: R$ 45.000,00)"
           />
         </div>
         <div className="field-group">
