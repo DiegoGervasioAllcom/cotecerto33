@@ -284,13 +284,16 @@ function Page() {
   });
   const up = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
   const { cepLoading, lookupCep, enderecoPernoite, lookupCepPernoite } = useCepLookup(setF);
-  const { marcas, setMarcas, modelos, setModelos, fipeValor, setFipeValor } = useFipe(
-    f.marca,
-    f.modelo,
-    f.anoModelo,
-    f.combustivel,
-    f.ramo,
-  );
+  const {
+    marcas,
+    setMarcas,
+    modelos,
+    setModelos,
+    fipeValor,
+    setFipeValor,
+    catalogoErro,
+    tentarDeNovo,
+  } = useFipe(f.marca, f.modelo, f.anoModelo, f.combustivel, f.ramo);
   const { erros, validarEtapa } = useValidacaoEtapas(f, marcas, modelos, fipeValor);
 
   const { id: routeId, step: routeStep } = Route.useSearch();
@@ -346,6 +349,7 @@ function Page() {
   } = useConsultaPlaca({
     setF,
     marcas,
+    setMarcas,
     setModelos,
     cotacaoId,
     placaAtual: f.placa,
@@ -666,6 +670,11 @@ function Page() {
               marcas={marcas}
               modelos={modelos}
               fipeValor={fipeValor}
+              setFipeValor={setFipeValor}
+              catalogoErro={catalogoErro}
+              onTentarCatalogo={tentarDeNovo}
+              setMarcas={setMarcas}
+              setModelos={setModelos}
               placaConsultando={placaConsultando}
               placaStatus={placaStatus}
               placaVersoes={placaVersoes}

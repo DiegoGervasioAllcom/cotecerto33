@@ -45,6 +45,7 @@ export function useCotarMobile() {
   const placa = useConsultaPlaca({
     setF,
     marcas,
+    setMarcas,
     setModelos,
     cotacaoId,
     placaAtual: f.placa,
@@ -130,6 +131,11 @@ export function useCotarMobile() {
     marcas,
     modelos,
     fipeValor,
+    setFipeValor,
+    setMarcas,
+    setModelos,
+    catalogoErro: fipe.catalogoErro,
+    tentarDeNovo: fipe.tentarDeNovo,
     calculo,
   };
 }

@@ -1,7 +1,17 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  buscarMarcas,
+  buscarModelos,
+  MARCA_MANUAL,
+  tipoFipe,
+  type MarcaFipe,
+  type ModeloFipe,
+} from "@/lib/fipe-brasilapi";
+import { manterMarcaManual, manterModeloManual, mesclarCatalogo } from "../veiculoManual";
 
 export type AnoFipe = { codigo: string; nome: string };
 
+/** Anos/valor ainda vêm da parallelum (melhor esforço; a BrasilAPI não os tem). */
 const FIPE_URL = "https://parallelum.com.br/fipe/api/v1";
 
 /** Tabela FIPE do item segurado: moto tem tabela própria (`/motos`); o resto segue `/carros`. */
@@ -37,10 +47,24 @@ export function escolherAnoFipe(
   return exato ?? doAno[0];
 }
 
+/** fetch JSON com timeout curto; qualquer falha vira `null` (silenciosa). */
+async function jsonComTimeout(url: string, ms = 8000): Promise<unknown> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 /**
- * Integração com a API pública da FIPE: marcas, modelos e valor de tabela.
- * Recebe os campos relevantes do formulário (marca/modelo/ano/combustível)
- * para disparar os efeitos em cascata (marca -> modelos -> valor).
+ * Marcas e modelos via BrasilAPI (com retentativas); anos e valor de tabela
+ * via parallelum em melhor esforço. Se o catálogo não carregar, `catalogoErro`
+ * liga o modo manual na tela (marca/modelo digitados) e `tentarDeNovo` refaz.
  */
 export function useFipe(
   marca: string,
@@ -50,60 +74,89 @@ export function useFipe(
   ramo?: string,
 ) {
   const FIPE_BASE = fipeBase(ramo);
-  const [marcas, setMarcas] = useState<{ codigo: string; nome: string }[]>([]);
-  const [modelos, setModelos] = useState<{ codigo: number; nome: string }[]>([]);
+  const tipo = tipoFipe(ramo);
+  const [marcas, setMarcasRaw] = useState<MarcaFipe[]>([]);
+  const [modelos, setModelosRaw] = useState<ModeloFipe[]>([]);
   const [fipeValor, setFipeValor] = useState<string>("");
+  const [marcasErro, setMarcasErro] = useState(false);
+  const [modelosErro, setModelosErro] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
+  const marcaRef = useRef(marca);
+  const modeloRef = useRef(modelo);
+  marcaRef.current = marca;
+  modeloRef.current = modelo;
+  // Último Valor FIPE preenchido automaticamente (distingue do digitado à mão).
+  const valorAuto = useRef("");
+  const setMarcas = setMarcasRaw;
+  const setModelos = setModelosRaw;
 
-  // FIPE: marcas (recarrega ao trocar carro <-> moto: as tabelas são distintas)
+  // Marcas (recarrega ao trocar carro <-> moto: as tabelas são distintas)
   useEffect(() => {
-    setMarcas([]);
-    fetch(`${FIPE_BASE}/marcas`)
-      .then((r) => r.json())
-      // A API pública devolve 429 (rate limit) com um corpo JSON de erro
-      // (`{ error: "..." }`, não um array) sem que o `fetch` chegue a
-      // rejeitar — sem essa checagem, `setMarcas` grava esse objeto e
-      // qualquer `.find`/`.some` subsequente (ex.: `buildPayload` do
-      // autosave) quebra com "marcas.find is not a function".
-      .then((j) => setMarcas(Array.isArray(j) ? j : []))
-      .catch(() => setMarcas([]));
-  }, [FIPE_BASE]);
-  // FIPE: modelos quando marca muda
+    let cancelado = false;
+    setMarcasRaw((p) => manterMarcaManual(p, marcaRef.current));
+    setMarcasErro(false);
+    buscarMarcas(tipo)
+      .then((l) => {
+        if (!cancelado)
+          setMarcasRaw((prev) => mesclarCatalogo(l, manterMarcaManual(prev, marcaRef.current)));
+      })
+      .catch(() => {
+        if (!cancelado) setMarcasErro(true);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [tipo, tentativa]);
+  // Modelos quando a marca muda
   useEffect(() => {
+    setModelosErro(false);
     if (!marca) {
-      setModelos([]);
+      setModelosRaw([]);
       return;
     }
-    fetch(`${FIPE_BASE}/marcas/${marca}/modelos`)
-      .then((r) => r.json())
-      .then((j) => setModelos(j.modelos || []))
-      .catch(() => setModelos([]));
-  }, [marca, FIPE_BASE]);
-  // FIPE: valor quando modelo+ano
+    if (marca === MARCA_MANUAL) return;
+    let cancelado = false;
+    buscarModelos(tipo, marca)
+      .then((l) => {
+        if (!cancelado)
+          setModelosRaw((prev) => mesclarCatalogo(l, manterModeloManual(prev, modeloRef.current)));
+      })
+      .catch(() => {
+        if (!cancelado) {
+          setModelosRaw((p) => manterModeloManual(p, modeloRef.current));
+          setModelosErro(true);
+        }
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [marca, tipo, tentativa]);
+  // Valor de tabela quando modelo+ano (melhor esforço: falha NÃO limpa o que o
+  // vendedor digitou; o campo Valor FIPE é editável).
   useEffect(() => {
     if (!marca || !modelo || !anoModelo) {
       setFipeValor("");
       return;
     }
-    // Trocar de veículo no meio da busca não pode deixar o valor antigo na tela.
+    if (marca === MARCA_MANUAL || modelo === "0") {
+      // Veículo manual: some o valor auto-preenchido do anterior; o digitado fica.
+      setFipeValor((v) => (v === valorAuto.current ? "" : v));
+      return;
+    }
     let cancelado = false;
     (async () => {
-      try {
-        const rAnos = await fetch(`${FIPE_BASE}/marcas/${marca}/modelos/${modelo}/anos`);
-        const jAnos: unknown = await rAnos.json();
-        // A API pública devolve JSON de erro (ex. 429) em vez de lista.
-        const anos: AnoFipe[] = Array.isArray(jAnos) ? (jAnos as AnoFipe[]) : [];
-        const ano = escolherAnoFipe(anos, anoModelo, combustivel);
-        if (!ano) {
-          if (!cancelado) setFipeValor("");
-          return;
-        }
-        const rValor = await fetch(
-          `${FIPE_BASE}/marcas/${marca}/modelos/${modelo}/anos/${ano.codigo}`,
-        );
-        const j = await rValor.json();
-        if (!cancelado) setFipeValor(j.Valor || "");
-      } catch {
-        if (!cancelado) setFipeValor("");
+      const jAnos = await jsonComTimeout(`${FIPE_BASE}/marcas/${marca}/modelos/${modelo}/anos`);
+      const anos: AnoFipe[] = Array.isArray(jAnos) ? (jAnos as AnoFipe[]) : [];
+      const ano = escolherAnoFipe(anos, anoModelo, combustivel);
+      if (!ano) return;
+      const j = await jsonComTimeout(
+        `${FIPE_BASE}/marcas/${marca}/modelos/${modelo}/anos/${ano.codigo}`,
+      );
+      const valor =
+        j && typeof j === "object" && "Valor" in j ? String((j as { Valor: unknown }).Valor) : "";
+      if (!cancelado && valor) {
+        valorAuto.current = valor;
+        setFipeValor(valor);
       }
     })();
     return () => {
@@ -111,5 +164,17 @@ export function useFipe(
     };
   }, [marca, modelo, anoModelo, combustivel, FIPE_BASE]);
 
-  return { marcas, setMarcas, modelos, setModelos, fipeValor, setFipeValor };
+  const tentarDeNovo = useCallback(() => setTentativa((n) => n + 1), []);
+
+  return {
+    marcas,
+    setMarcas,
+    modelos,
+    setModelos,
+    fipeValor,
+    setFipeValor,
+    /** Catálogo não carregou: a tela libera digitar marca/modelo. */
+    catalogoErro: marcasErro || modelosErro,
+    tentarDeNovo,
+  };
 }

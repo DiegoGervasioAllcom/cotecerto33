@@ -9,13 +9,15 @@ import {
   type PrecificadorFipe,
 } from "@/lib/placa-decodificador";
 import type { Form } from "../types";
-import { fipeBase } from "./useFipe";
+import { buscarModelos, tipoFipe, type ModeloFipe } from "@/lib/fipe-brasilapi";
+import { comMarcaManual, comModeloManual, veiculoManualDaPlaca } from "../veiculoManual";
 
 export type StatusPlaca = { tipo: "ok" | "erro" | "aviso"; texto: string };
 
 type Params = {
   setF: React.Dispatch<React.SetStateAction<Form>>;
   marcas: { codigo: string; nome: string }[];
+  setMarcas: React.Dispatch<React.SetStateAction<{ codigo: string; nome: string }[]>>;
   setModelos: React.Dispatch<React.SetStateAction<{ codigo: number; nome: string }[]>>;
   cotacaoId: string | null;
   /** Placa atual do formulário e se um rascunho ainda está carregando (useCotacaoRascunho). */
@@ -58,6 +60,7 @@ function norm(v: string): string {
 export function useConsultaPlaca({
   setF,
   marcas,
+  setMarcas,
   setModelos,
   cotacaoId,
   placaAtual,
@@ -102,13 +105,11 @@ export function useConsultaPlaca({
       if (!marcaMatch)
         return { marcaMatch: undefined, lista: [] as { codigo: number; nome: string }[] };
 
-      let lista: { codigo: number; nome: string }[] = [];
+      let lista: ModeloFipe[] = [];
       try {
-        const r = await fetch(`${fipeBase(ramo)}/marcas/${marcaMatch.codigo}/modelos`);
-        const j = await r.json();
-        lista = j.modelos || [];
+        lista = await buscarModelos(tipoFipe(ramo), marcaMatch.codigo);
       } catch {
-        /* sem lista: quem chamou decide o aviso de seleção manual */
+        /* sem lista: quem chamou cai no modo manual */
       }
       if (lista.length) setModelos(lista);
       return { marcaMatch, lista };
@@ -121,49 +122,55 @@ export function useConsultaPlaca({
       setVersoes([]);
       const { marcaMatch, lista } = await resolverMarca(v.marca);
 
-      if (!marcaMatch) {
+      const alvoModelo = norm(v.modelo);
+      const modeloMatch = marcaMatch
+        ? (lista.find((m) => norm(m.nome) === alvoModelo) ??
+          lista.find((m) => norm(m.nome).startsWith(alvoModelo)))
+        : undefined;
+      const comb = normalizarCombustivel(v.combustivel) || normalizarCombustivel(v.modelo);
+
+      if (!marcaMatch || !modeloMatch) {
+        // Fora da lista (ou lista indisponível): preenche em modo manual com
+        // os nomes do decodificador, para o vendedor seguir sem a FIPE.
+        const man = veiculoManualDaPlaca(v.marca, v.modelo);
+        const marcaReal = !!marcaMatch;
+        setMarcas((m) => (marcaReal ? m : comMarcaManual(m, man.marcaNome)));
+        setModelos((m) => comModeloManual(m, man.modeloNome));
+        setF((p) => ({
+          ...p,
+          marca: marcaMatch ? marcaMatch.codigo : man.marca,
+          modelo: man.modelo,
+          combustivel: comb || p.combustivel,
+          dadosEscolhidos: {
+            ...p.dadosEscolhidos,
+            combustivel: p.dadosEscolhidos.combustivel || !!comb,
+          },
+        }));
         setStatus({
           tipo: "aviso",
-          texto: `Dados preenchidos. Marca "${v.marca}" não está na lista FIPE — selecione marca e modelo manualmente.`,
+          texto: `Veículo preenchido pela placa: ${v.marca} · ${v.modelo} (catálogo FIPE indisponível ou sem este modelo — confira os dados).`,
         });
         return;
       }
 
-      const alvoModelo = norm(v.modelo);
-      const modeloMatch =
-        lista.find((m) => norm(m.nome) === alvoModelo) ??
-        lista.find((m) => norm(m.nome).startsWith(alvoModelo));
-
       setF((p) => ({
         ...p,
         marca: marcaMatch.codigo,
-        modelo: modeloMatch ? String(modeloMatch.codigo) : "",
-        // Cada versão FIPE pode ter um combustível diferente (ex.: uma Flex,
-        // outra Diesel) — precisa ser resolvido de novo a cada escolha, não
-        // só na primeira aplicação em aplicarDados.
-        combustivel:
-          normalizarCombustivel(v.combustivel) || normalizarCombustivel(v.modelo) || p.combustivel,
-        // Combustível veio da consulta: conta como respondido.
+        modelo: String(modeloMatch.codigo),
+        combustivel: comb || p.combustivel,
         dadosEscolhidos: {
           ...p.dadosEscolhidos,
-          combustivel:
-            p.dadosEscolhidos.combustivel ||
-            !!(normalizarCombustivel(v.combustivel) || normalizarCombustivel(v.modelo)),
+          combustivel: p.dadosEscolhidos.combustivel || !!comb,
         },
       }));
 
-      setStatus(
-        modeloMatch
-          ? { tipo: "ok", texto: `Veículo identificado: ${marcaMatch.nome} · ${modeloMatch.nome}` }
-          : {
-              tipo: "aviso",
-              texto: `Dados preenchidos. Modelo "${v.modelo}" não está na lista FIPE — selecione manualmente.`,
-            },
-      );
+      setStatus({
+        tipo: "ok",
+        texto: `Veículo identificado: ${marcaMatch.nome} · ${modeloMatch.nome}`,
+      });
     },
-    [resolverMarca, setF],
+    [resolverMarca, setF, setMarcas, setModelos],
   );
-
   /**
    * Identificação PARCIAL do decodificador (ex.: "Somente País/Marca/Ano
    * Identificados", sem versão FIPE) — aproveita marca/ano/chassi em vez de
@@ -212,9 +219,11 @@ export function useConsultaPlaca({
       }
       const { marcaMatch } = await resolverMarca(parcial.marca);
       if (!marcaMatch) {
+        setMarcas((m) => comMarcaManual(m, parcial.marca));
+        setF((p) => ({ ...p, marca: "manual", modelo: "" }));
         setStatus({
           tipo: "aviso",
-          texto: `${mensagemProvedor} Preencha marca e modelo manualmente.`,
+          texto: `${mensagemProvedor} Marca preenchida (${parcial.marca}) — informe o modelo.`,
         });
         return;
       }
@@ -224,7 +233,7 @@ export function useConsultaPlaca({
         texto: `${mensagemProvedor} Marca preenchida (${marcaMatch.nome}) — selecione o modelo manualmente.`,
       });
     },
-    [resolverMarca, aplicarVersao, setF],
+    [resolverMarca, aplicarVersao, setF, setMarcas],
   );
 
   const aplicarDados = useCallback(
@@ -256,6 +265,13 @@ export function useConsultaPlaca({
       }));
 
       if (dados.fipe.length === 0) {
+        if (dados.marca) {
+          // Sem versão FIPE: usa marca/modelo da própria consulta (modo manual).
+          const man = veiculoManualDaPlaca(dados.marca, dados.modelo);
+          setMarcas((m) => comMarcaManual(m, man.marcaNome));
+          setModelos((m) => comModeloManual(m, man.modeloNome));
+          setF((p) => ({ ...p, marca: man.marca, modelo: man.modelo }));
+        }
         setStatus({
           tipo: "aviso",
           texto: `${dados.marca} ${dados.modelo} ${dados.anoModelo}. Sem versão FIPE na consulta — selecione marca e modelo manualmente.`,
@@ -273,7 +289,7 @@ export function useConsultaPlaca({
       }
       await aplicarVersao(dados.fipe[0]);
     },
-    [aplicarVersao, setF],
+    [aplicarVersao, setF, setMarcas, setModelos],
   );
 
   /**

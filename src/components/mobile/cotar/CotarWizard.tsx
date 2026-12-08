@@ -48,6 +48,11 @@ export function CotarWizard() {
           marcas={w.marcas}
           modelos={w.modelos}
           fipeValor={w.fipeValor}
+          setFipeValor={w.setFipeValor}
+          catalogoErro={w.catalogoErro}
+          onTentarCatalogo={w.tentarDeNovo}
+          setMarcas={w.setMarcas}
+          setModelos={w.setModelos}
           placaConsultando={w.placa.consultando}
           placaStatus={w.placa.status}
           placaVersoes={w.placa.versoes}
