@@ -212,10 +212,16 @@ export function parseDecodificadorXml(xml: string): ResultadoConsultaPlaca {
  * a resposta real tem muito mais (extra, fipe.dados[], etc.).
  */
 type Wdapi2Resposta = {
+  // A wdapi2 manda marca/modelo ora em MAIÚSCULAS, ora em minúsculas (visto em produção em
+  // 09/12/2026, placa UAS4C97: `marca: "VW"`, `modelo: "TERA COMFORT TSI"`). Aceita os dois.
   MARCA?: string;
   MODELO?: string;
   SUBMODELO?: string;
   VERSAO?: string;
+  marca?: string;
+  modelo?: string;
+  submodelo?: string;
+  versao?: string;
   ano?: string;
   anoModelo?: string;
   chassi?: string;
@@ -261,9 +267,12 @@ export function parseWdapi2Json(json: unknown): ResultadoConsultaPlaca {
     return { ok: false, codigo: null, mensagem: "Resposta inválida do fornecedor." };
   }
   const r = json as Wdapi2Resposta;
+  const marca = (r.MARCA || r.marca || "").trim();
+  const modelo = (r.MODELO || r.modelo || "").trim();
+  const versao = (r.VERSAO || r.versao || r.SUBMODELO || r.submodelo || "").trim();
 
   // A API devolve HTTP 200 mesmo em erro, sinalizando por `erro`/mensagem.
-  if (r.erro || !r.MARCA) {
+  if (r.erro || !marca) {
     return {
       ok: false,
       codigo: null,
@@ -285,11 +294,13 @@ export function parseWdapi2Json(json: unknown): ResultadoConsultaPlaca {
     ok: true,
     dados: {
       placa: r.placa || "",
-      chassi: r.chassi || r.extra?.chassi || "",
+      // Chassi só vale completo (17 caracteres): a wdapi2 às vezes manda só um trecho ("40619").
+      chassi:
+        [r.chassi, r.extra?.chassi].map((c) => (c ?? "").trim()).find((c) => c.length === 17) ?? "",
       categoria: "",
-      marca: r.MARCA || "",
-      modelo: r.MODELO || "",
-      versao: r.VERSAO || r.SUBMODELO || "",
+      marca,
+      modelo,
+      versao,
       motor: "",
       origem: r.extra?.nacionalidade || "",
       localFabricacao: "",
