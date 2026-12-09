@@ -149,20 +149,15 @@ export function StepSeguro({ f, up, setF, seguradorasDb }: Props) {
           </label>
           <select
             className="input"
-            value={f.dadosEscolhidos.tipoCalculo ? f.tipoCalculo : ""}
+            value={f.tipoCalculo}
             onChange={(e) => {
               const tc = e.target.value;
-              const escolhidos = { ...f.dadosEscolhidos, tipoCalculo: tc !== "" };
-              if (!tc) {
-                up("dadosEscolhidos", escolhidos);
-                return;
-              }
               // Plurianual não tem duração fixa (varia por seguradora/negociação)
               // e Prazo curto é, por definição, período curto e manual — em
               // ambos os casos não recalculamos a vigência automaticamente.
               const anos = ANOS_POR_TIPO_CALCULO[tc];
               if (!anos) {
-                setF((s) => ({ ...s, tipoCalculo: tc, dadosEscolhidos: escolhidos }));
+                setF((s) => ({ ...s, tipoCalculo: tc }));
                 return;
               }
               // Assume a partir de hoje (decisão de negócio) — o vendedor pode
@@ -173,11 +168,9 @@ export function StepSeguro({ f, up, setF, seguradorasDb }: Props) {
                 tipoCalculo: tc,
                 vigIni: ini,
                 vigFim: fim,
-                dadosEscolhidos: escolhidos,
               }));
             }}
           >
-            <option value="">Selecione</option>
             {[
               "Anual",
               "Bianual",

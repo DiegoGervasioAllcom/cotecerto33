@@ -245,7 +245,6 @@ export const usoEscolhidoTodos = (v: boolean): UsoEscolhido => ({
 /** Selects de Seguro/Veículo que o vendedor responde explicitamente. */
 export const DADOS_CAMPOS = [
   { chave: "tipoSeguro", label: "Tipo de seguro" },
-  { chave: "tipoCalculo", label: "Tipo de cálculo" },
   { chave: "combustivel", label: "Combustível" },
 ] as const;
 
@@ -253,6 +252,5 @@ export type DadosEscolhidos = Record<(typeof DADOS_CAMPOS)[number]["chave"], boo
 
 export const dadosEscolhidosTodos = (v: boolean): DadosEscolhidos => ({
   tipoSeguro: v,
-  tipoCalculo: v,
   combustivel: v,
 });
