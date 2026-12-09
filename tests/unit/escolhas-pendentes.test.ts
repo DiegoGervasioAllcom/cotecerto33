@@ -44,7 +44,7 @@ describe("escolhas pendentes (persistência no banco)", () => {
 
   it("cotação nunca salva pelo wizard (lead distribuído): tudo pendente", () => {
     const chaves = todasPendentes();
-    expect(chaves).toHaveLength(10);
+    expect(chaves).toHaveLength(9);
     expect(chaves).toEqual(chavesPendentes(todos(false)));
     expect(aplicarPendentes(chaves)).toEqual(todos(false));
   });
@@ -71,9 +71,9 @@ describe("gate: Tipo de seguro, cálculo e combustível", () => {
     seguradorasSel: ["porto"],
     ...todos(true),
   };
-  it("lista as 3 pendências", () => {
+  it("lista as 2 pendências", () => {
     const f = { ...BASE, dadosEscolhidos: dadosEscolhidosTodos(false) };
-    expect(camposFaltantesCalculo(f)).toEqual(["Tipo de seguro", "Tipo de cálculo", "Combustível"]);
+    expect(camposFaltantesCalculo(f)).toEqual(["Tipo de seguro", "Combustível"]);
   });
   it("tudo respondido libera", () => {
     expect(camposFaltantesCalculo(BASE)).toEqual([]);

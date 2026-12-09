@@ -3,8 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { criarPersistenciaSerial } from "@/lib/persistencia-serial";
 import { maskCpfCnpj, normalizePlaca } from "@/lib/masks";
 import { maskCel, maskCep } from "../masks";
-import { ANOS_POR_TIPO_CALCULO, vigenciaAPartirDeHoje } from "../steps/StepSeguro";
+
 import type { Form } from "../types";
+import { tipoCalculoPadrao, vigenciaPadrao } from "../vigenciaPadrao";
 import { aplicarPendentes, chavesPendentes, todasPendentes } from "../escolhas";
 import { PROFISSOES_CONDUTOR } from "../enumsProfissao";
 import { acharOpcao } from "@/lib/normalizaTexto";
@@ -372,12 +373,7 @@ export function useCotacaoRascunho(params: {
         // o usuário mexer no select) nunca dispara o cálculo. Recalcula aqui a
         // partir do tipo_calculo carregado em vez de zerar com "", pra não
         // perder a vigência esperada.
-        ...(() => {
-          if (sg.vig_ini && sg.vig_fim) return { vigIni: sg.vig_ini, vigFim: sg.vig_fim };
-          const anos = ANOS_POR_TIPO_CALCULO[sg.tipo_calculo ?? ""];
-          if (anos) return vigenciaAPartirDeHoje(anos);
-          return { vigIni: sg.vig_ini ?? "", vigFim: sg.vig_fim ?? "" };
-        })(),
+        ...vigenciaPadrao(sg, prev.tipoCalculo),
         seguradoraAnterior: sg.cia_atual ?? prev.seguradoraAnterior,
         apoliceAnterior: sg.apolice_atual ?? prev.apoliceAnterior,
         ciApoliceAnterior: sg.ci_atual ?? prev.ciApoliceAnterior,
@@ -390,7 +386,7 @@ export function useCotacaoRascunho(params: {
         seguradorasSel: Array.isArray(sg.seguradoras_sel)
           ? sg.seguradoras_sel
           : prev.seguradorasSel,
-        tipoCalculo: sg.tipo_calculo ?? prev.tipoCalculo,
+        tipoCalculo: tipoCalculoPadrao(sg, prev.tipoCalculo),
         tipoCobertura: sg.tipo_cobertura ?? prev.tipoCobertura,
         observacoesCot: sg.observacoes ?? prev.observacoesCot,
         placa: normalizePlaca(v.placa),
