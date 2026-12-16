@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   camposPortoPayload,
+  ehSeguradoraComPagamentoPorto,
   ehSeguradoraPorto,
   erroDeclaracoesPorto,
 } from "@/lib/transmissao-porto";
@@ -18,6 +19,22 @@ describe("transmissão Porto — detecção da seguradora", () => {
   });
   it.each(["Azul", "azul", "Azul Seguros"])("%s é do grupo Porto (mesma Efetivação)", (nome) => {
     expect(ehSeguradoraPorto(nome)).toBe(true);
+  });
+  it.each(["itau", "Itaú", "Itau", " itaú "])(
+    "%s é do grupo Porto (Itaú usa a mesma Efetivação da Porto)",
+    (nome) => {
+      expect(ehSeguradoraPorto(nome)).toBe(true);
+    },
+  );
+  it("Itaú envia ramo, renda e PEP ao robô, como a Porto", () => {
+    expect(camposPortoPayload("itau", undefined, declaracoesOk)).toMatchObject({
+      rendaMensal: declaracoesOk.rendaMensal,
+      ramoAtividade: declaracoesOk.ramoAtividade,
+      pessoaPoliticamenteExposta: declaracoesOk.pessoaPoliticamenteExposta,
+    });
+  });
+  it("Itaú sem as declarações é barrado antes de ir ao robô, como a Porto", () => {
+    expect(erroDeclaracoesPorto("itau", {})).toBeTruthy();
   });
   it.each(["Suhai", "Mapfre", "Tokio", ""])("%s não é do grupo Porto", (nome) => {
     expect(ehSeguradoraPorto(nome)).toBe(false);
@@ -148,5 +165,11 @@ describe("transmissão Azul — mesma Efetivação da Porto", () => {
   it("exige as declarações (renda, ramo, PEP) como na Porto", () => {
     expect(erroDeclaracoesPorto("Azul", {})).not.toBeNull();
     expect(erroDeclaracoesPorto("Azul", declaracoesOk)).toBeNull();
+  });
+});
+
+describe("ehSeguradoraComPagamentoPorto — Itaú", () => {
+  it("Itaú usa o mesmo passo de pagamento da Porto", () => {
+    expect(ehSeguradoraComPagamentoPorto("itau")).toBe(true);
   });
 });
