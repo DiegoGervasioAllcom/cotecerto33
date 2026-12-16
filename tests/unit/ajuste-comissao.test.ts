@@ -68,6 +68,7 @@ describe("comissaoEditavel", () => {
     for (const n of [
       "Aliro",
       "Allianz",
+      "Azul",
       "Bradesco",
       "HDI",
       "Mapfre",
@@ -79,7 +80,7 @@ describe("comissaoEditavel", () => {
     ]) {
       expect(comissaoEditavel(n), n).toBe(true);
     }
-    for (const n of ["Azul", "Itaú", "MSIG", "Desconhecida"]) {
+    for (const n of ["Itaú", "MSIG", "Desconhecida"]) {
       expect(comissaoEditavel(n), n).toBe(false);
     }
   });
