@@ -60,10 +60,10 @@ export function seguradoraAceitaMoto(nome: string): boolean {
 
 /**
  * Seguradoras em que o portal Quiver deixa editar a comissão (aba "+ Comissões"). Remapeado ao
- * vivo em 16/12/2026: Porto (10220 e o Itaú Tradicional 10225, que chega como "porto"), Azul
- * normal (10215) passaram a ter o campo editável. A Azul Assinatura (10223) segue
- * travada em 20, então a comissão da Azul vale só para a Azul normal. A MSIG (10210) tem o campo
- * editável no portal, mas o robô não a seleciona — por isso o app não a oferece.
+ * vivo em 16/12/2026: Porto (10220, o Itaú Tradicional 10225 e a MSIG 10210 — os cards da MSIG
+ * voltam do robô como "porto") e Azul normal (10215). A Azul Assinatura (10223) segue travada em
+ * 20, então a comissão da Azul vale só para a Azul normal. O Itaú Compacto (10226) não tem campo
+ * de comissão no portal. A Pier tem campo, mas o app não a oferece (SEGURADORAS_SEM_ROBO).
  */
 const COMISSAO_EDITAVEL = new Set([
   "aliro",
