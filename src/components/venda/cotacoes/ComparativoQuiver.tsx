@@ -321,7 +321,7 @@ export function ComparativoQuiver({
             <svg width="18" height="18">
               <use href="#i-shield" />
             </svg>{" "}
-            {transmissaoEmAndamento.card.seguradora}
+            {marcaExibicaoCard(transmissaoEmAndamento.card)}
           </div>
 
           {!resultadoTransmissao && (
@@ -674,7 +674,7 @@ export function ComparativoQuiver({
                             }
                             title={
                               cotacaoId
-                                ? `Gerar proposta (${resultado.seguradora})`
+                                ? `Gerar proposta (${marcaExibicaoCard(resultado)})`
                                 : "Salve a cotação antes de gerar a proposta"
                             }
                             onClick={() => void gerarProposta(resultado)}
