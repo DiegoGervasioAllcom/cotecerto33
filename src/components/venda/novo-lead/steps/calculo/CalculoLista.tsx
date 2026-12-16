@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Form } from "@/components/venda/novo-lead/types";
 import { type ResultadoCalculo } from "@/components/venda/novo-lead/hooks/useSimulacaoCalculo";
+import { marcaExibicaoCard } from "@/lib/seguradora-marcas";
 import { SeguradoraTile } from "@/components/venda/novo-lead/SeguradoraBadge";
 import type { DescontoInfo } from "@/components/venda/cotacoes/useDescontoAdicional";
 import {
@@ -257,7 +258,9 @@ export function CalculoLista({
               {colunas.map((coluna) => {
                 const chave = coluna.tipo === "oferta" ? coluna.resultado.cardId : coluna.chave;
                 const nome =
-                  coluna.tipo === "oferta" ? coluna.resultado.seguradora : coluna.seguradora;
+                  coluna.tipo === "oferta"
+                    ? marcaExibicaoCard(coluna.resultado)
+                    : coluna.seguradora;
                 return (
                   <th key={chave} colSpan={nFaixas} style={{ zIndex: 2 }}>
                     <div className="cl-seg">
@@ -440,7 +443,7 @@ export function CalculoLista({
                       disabled={!cotacaoId || !opcaoSelecionada}
                       title={
                         cotacaoId
-                          ? `Gerar proposta (${resultado.seguradora})`
+                          ? `Gerar proposta (${marcaExibicaoCard(resultado)})`
                           : "Salve a cotação antes de gerar a proposta"
                       }
                       onClick={() => onEscolherOferta(resultado)}

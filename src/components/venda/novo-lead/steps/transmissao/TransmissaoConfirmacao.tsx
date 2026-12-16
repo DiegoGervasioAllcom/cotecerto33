@@ -79,7 +79,7 @@ export function TransmissaoConfirmacao({
             <br />
             <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <SeguradoraBadge nome={marcaExibicaoCard(resultado)} tam="xs" />
-              {resultado.seguradora}
+              {marcaExibicaoCard(resultado)}
             </strong>
           </div>
           <div>
