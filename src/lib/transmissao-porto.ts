@@ -31,9 +31,12 @@ export type CamposPortoPayload = Pick<
 /**
  * Grupo Porto: a Azul Seguros usa a MESMA Efetivação da Porto no Quiver — mesmas formas de pagamento, mesmos campos e
  * ids (renda, PEP, ramo, logradouro, débito, cartão, pagador), conferido ao vivo em 29/10/2026 na cotação 160556.
- * Os produtos do Itaú já chegam como seguradora "Porto". Por isso estas regras valem para as duas.
+ * O Itaú (cards 10225 "Itaú Tradicional" e 10226 "Itaú Compacto") também é da Porto e usa a MESMA Efetivação
+ * ("Tipo de Logradouro Porto Api", ramo, PEP, renda): o robô o devolve como seguradora "itau", não "porto". Sem o
+ * `itau` aqui, o app escondia o bloco da Porto e mandava a transmissão sem esses campos (recusada pelo portal em
+ * 11/12/2026). Por isso estas regras valem para as três.
  */
-const GRUPO_PORTO = new Set(["porto", "azul"]);
+const GRUPO_PORTO = new Set(["porto", "azul", "itau", "itaú"]);
 
 /**
  * Seguradoras cujo passo "Pagamento" (débito em conta e cartão de crédito) usa as MESMAS formas e campos da Porto:
