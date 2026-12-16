@@ -4,6 +4,7 @@
 // normalizados que `buildCotacaoDoc` (src/lib/print.ts) consome — usado pelos
 // pontos de entrada do modal "Imprimir cotação" (Frente 3 V12 · 7a).
 import { fmtBRL, type DocDados, type DocSeguradoraOferta } from "@/lib/print";
+import { marcaExibicaoCard } from "@/lib/seguradora-marcas";
 import type { ResultadoCalculo } from "./quiver-resultado";
 import type { Form } from "@/components/venda/novo-lead/types";
 
@@ -12,6 +13,7 @@ export function ofertaDoResultado(r: ResultadoCalculo): DocSeguradoraOferta {
   return {
     id: r.cardId,
     seguradora: r.seguradora,
+    marca: marcaExibicaoCard(r),
     planoNome: r.produto ? `${r.produto} · ${r.nome || ""}`.trim() : r.nome || null,
     precoLabel: r.opcoes[0]?.avista ?? null,
     coberturasBasicas: r.coberturasBasicas,

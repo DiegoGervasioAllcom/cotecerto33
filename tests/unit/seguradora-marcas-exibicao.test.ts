@@ -27,3 +27,18 @@ describe("marcaExibicaoCard", () => {
     expect(logoSeguradora("MSIG")).toBe("/seguradoras/msig.png");
   });
 });
+
+describe("ofertaDoResultado (impressão)", () => {
+  it("mantém seguradora porto e põe a marca MSIG só para exibição", async () => {
+    const { ofertaDoResultado } = await import("@/components/venda/cotacoes/doc-dados");
+    const oferta = ofertaDoResultado({
+      cardId: "c1",
+      seguradora: "Porto",
+      produtoId: "10210_1",
+      nome: "",
+      opcoes: [],
+    } as unknown as Parameters<typeof ofertaDoResultado>[0]);
+    expect(oferta.seguradora).toBe("Porto");
+    expect(oferta.marca).toBe("MSIG");
+  });
+});

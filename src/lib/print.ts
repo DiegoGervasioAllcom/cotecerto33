@@ -115,6 +115,9 @@ export type DocSeguradoraOferta = {
    * quando a mesma seguradora aparece em mais de um produto. */
   id: string;
   seguradora: string;
+  /** Marca a exibir (selo e nome) quando difere de `seguradora` (ex.: MSIG no grupo Porto). Só visual:
+   * comissão e demais regras seguem `seguradora`. */
+  marca?: string;
   planoNome?: string | null;
   /** Preço de referência já formatado (ex. "R$ 1.896,08") — mostrado no
    * card de seleção; opcional porque nem toda origem tem um valor único. */
@@ -360,8 +363,8 @@ export function buildCotacaoDoc(
     config.modelo === "supper"
       ? `<img class="doc-logo" src="${logoSupper}" alt="Supper Certo Seguros">`
       : selecionadas[0]
-        ? `<div class="doc-logo-cia">${seloSeguradoraHtml(selecionadas[0].seguradora, "sm")}<span>${escapeHtml(
-            selecionadas[0].seguradora,
+        ? `<div class="doc-logo-cia">${seloSeguradoraHtml(selecionadas[0].marca ?? selecionadas[0].seguradora, "sm")}<span>${escapeHtml(
+            selecionadas[0].marca ?? selecionadas[0].seguradora,
           )}</span><small>Orçamento de Seguro Auto</small></div>`
         : `<div class="doc-logo-cia"><span>Seguradora</span></div>`;
 
@@ -389,7 +392,7 @@ export function buildCotacaoDoc(
   const headCoberturas = `<tr><td class="doc-k"></td>${selecionadas
     .map(
       (s) =>
-        `<td><div class="doc-seg">${seloSeguradoraHtml(s.seguradora, "xs")}<strong>${escapeHtml(s.seguradora)}</strong>${
+        `<td><div class="doc-seg">${seloSeguradoraHtml(s.marca ?? s.seguradora, "xs")}<strong>${escapeHtml(s.marca ?? s.seguradora)}</strong>${
           s.planoNome ? `<small>${escapeHtml(s.planoNome)}</small>` : ""
         }</div></td>`,
     )
@@ -470,7 +473,7 @@ export function buildCotacaoDoc(
   const avisoModeloCia =
     config.modelo === "cia" && selecionadas.length > 1
       ? `<div class="doc-aviso">${ICONE_INFO} No modelo da seguradora sai um documento por cia. Aqui você vê o de <strong>${escapeHtml(
-          selecionadas[0]?.seguradora ?? "",
+          selecionadas[0]?.marca ?? selecionadas[0]?.seguradora ?? "",
         )}</strong>; os outros ${selecionadas.length - 1} seguem no mesmo PDF.</div>`
       : "";
 
