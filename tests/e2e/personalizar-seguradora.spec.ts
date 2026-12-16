@@ -131,9 +131,10 @@ test.describe("Personalizar coberturas por seguradora (V12.3.7)", () => {
       await expect(page.getByRole("button", { name: nome })).toBeDisabled();
     await expect(page.getByRole("button", { name: /Coberturas$/ })).toBeEnabled();
     await expect(page.getByRole("button", { name: /Comissões$/ })).toBeEnabled();
-    // Porto: o portal não deixa editar a comissão — a aba avisa e não oferece o campo.
+    // Porto: desde 16/12/2026 o portal deixa editar a comissão — a aba oferece o campo (como a Suhai).
     await page.getByRole("button", { name: /Comissões$/ }).click();
-    await expect(page.getByText(/Definida pela seguradora/)).toBeVisible();
+    await expect(page.getByLabel("Comissão (%)")).toBeVisible();
+    await expect(page.getByText(/Definida pela seguradora/)).toHaveCount(0);
     await page.getByRole("button", { name: /Coberturas$/ }).click();
     await expect(page.getByText(/vale só para Porto/)).toBeVisible();
 

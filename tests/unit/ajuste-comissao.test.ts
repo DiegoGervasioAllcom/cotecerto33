@@ -65,10 +65,22 @@ describe("payload Quiver: comissaoPercentual", () => {
 
 describe("comissaoEditavel", () => {
   it("só as seguradoras cujo campo o portal deixa editar", () => {
-    for (const n of ["Aliro", "Allianz", "Bradesco", "HDI", "Mapfre", "Suhai", "Tokio", "Yelum"]) {
+    for (const n of [
+      "Aliro",
+      "Allianz",
+      "Azul",
+      "Bradesco",
+      "HDI",
+      "Mapfre",
+      "Porto",
+      "Porto Seguro",
+      "Suhai",
+      "Tokio",
+      "Yelum",
+    ]) {
       expect(comissaoEditavel(n), n).toBe(true);
     }
-    for (const n of ["Porto", "Porto Seguro", "Azul", "Itaú", "MSIG", "Desconhecida"]) {
+    for (const n of ["Itaú", "MSIG", "Desconhecida"]) {
       expect(comissaoEditavel(n), n).toBe(false);
     }
   });
