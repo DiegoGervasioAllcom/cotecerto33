@@ -3,6 +3,7 @@
 // e mantém esta como alternativa (`.calc-toolset`), extraída aqui pra
 // StepCalculo não crescer ao virar orquestrador.
 import { type ResultadoCalculo } from "@/components/venda/novo-lead/hooks/useSimulacaoCalculo";
+import { marcaExibicaoCard } from "@/lib/seguradora-marcas";
 import { SeguradoraBadge } from "@/components/venda/novo-lead/SeguradoraBadge";
 import {
   gruposOpcoesResultado,
@@ -62,7 +63,7 @@ export function CalculoCardsGrid({
           <div className="calc-card" key={r.cardId}>
             <div className="calc-head">
               <div className="calc-ins">
-                <SeguradoraBadge nome={r.seguradora} tam="sm" /> {r.seguradora}
+                <SeguradoraBadge nome={marcaExibicaoCard(r)} tam="sm" /> {marcaExibicaoCard(r)}
               </div>
               <span className="chip chip-slate">{tituloResultado(r)}</span>
               {r.secao && <span className="chip chip-slate">{r.secao}</span>}

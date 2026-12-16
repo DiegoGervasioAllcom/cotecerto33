@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { transmitirPropostaQuiver } from "@/lib/quiver.functions";
 import { fmtBRL } from "@/lib/print";
 import { salvarFocoMotivo, serializeFoco } from "@/lib/use-foco-ao-chegar";
+import { marcaExibicaoCard } from "@/lib/seguradora-marcas";
 import { SeguradoraBadge } from "@/components/venda/novo-lead/SeguradoraBadge";
 import { CalculoFiltroSecao } from "@/components/venda/novo-lead/steps/calculo/CalculoFiltroSecao";
 import {
@@ -514,7 +515,7 @@ export function ComparativoQuiver({
                       }}
                     >
                       <div style={{ display: "flex", justifyContent: "center" }}>
-                        <SeguradoraBadge nome={resultado.seguradora} />
+                        <SeguradoraBadge nome={marcaExibicaoCard(resultado)} />
                       </div>
                       <span
                         style={{
@@ -526,7 +527,7 @@ export function ComparativoQuiver({
                           whiteSpace: "nowrap",
                         }}
                       >
-                        {resultado.seguradora}
+                        {marcaExibicaoCard(resultado)}
                       </span>
                       <div
                         style={{
