@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Form } from "@/components/venda/novo-lead/types";
 import { type ResultadoCalculo } from "@/components/venda/novo-lead/hooks/useSimulacaoCalculo";
+import { MotivoSemRetorno } from "./MotivoSemRetorno";
 import { marcaExibicaoCard } from "@/lib/seguradora-marcas";
 import { SeguradoraTile } from "@/components/venda/novo-lead/SeguradoraBadge";
 import type { DescontoInfo } from "@/components/venda/cotacoes/useDescontoAdicional";
@@ -379,7 +380,10 @@ export function CalculoLista({
                   return (
                     <td key={coluna.resultado.cardId} colSpan={nFaixas}>
                       {motivo ? (
-                        <div className="small muted">{motivo}</div>
+                        <MotivoSemRetorno
+                          motivo={motivo}
+                          seguradora={coluna.resultado.seguradora}
+                        />
                       ) : (
                         <span className="nc">—</span>
                       )}
@@ -422,11 +426,14 @@ export function CalculoLista({
                   return (
                     <td key={coluna.chave} colSpan={nFaixas}>
                       <span className="nc">Sem retorno</span>
-                      {coluna.motivo ? (
-                        <div className="small muted u-mt-4">{coluna.motivo}</div>
-                      ) : (
-                        erroGlobal && <div className="small muted u-mt-4">{erroGlobal}</div>
-                      )}
+                      {coluna.motivo || erroGlobal ? (
+                        <div>
+                          <MotivoSemRetorno
+                            motivo={coluna.motivo || erroGlobal || ""}
+                            seguradora={coluna.seguradora}
+                          />
+                        </div>
+                      ) : null}
                     </td>
                   );
                 const { resultado } = coluna;
