@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SolicitarDescontoModal } from "@/components/venda/solicitar-desconto-modal";
 import { vincularPremiosQuiver, type ResultadoCalculo } from "./quiver-resultado";
+import { ehSeguradoraPorto } from "@/lib/transmissao-porto";
 
 export type PremioComparativo = {
   id: string;
@@ -63,6 +64,16 @@ export function selecionarSolicitacoesParaCancelar(
       solicitacao.seguradora_id !== seguradoraIdAlvo &&
       ["pendente", "aguardando_aceite"].includes(solicitacao.status),
   );
+}
+
+/** Grupo Porto (porto, azul, itaú — o Itaú pode chegar como Porto ou como Itaú): o
+ * Quiver passou a aceitar desconto nelas como nas demais, e devolvem vários
+ * produtos por cotação. O servidor (`aplicar desconto`) já desconta a
+ * seguradora inteira (todas as linhas selecionadas pelo nome), então ter mais
+ * de um card não bloqueia o botão "%" — cada card ainda precisa vincular a um
+ * prêmio único. Fora do grupo, mais de um produto continua bloqueando. */
+export function descontoAceitaVariosProdutos(seguradora: string): boolean {
+  return ehSeguradoraPorto(seguradora) || normalizarNomeSeguradora(seguradora) === "itau";
 }
 
 export type DescontoInfo = {
@@ -133,6 +144,7 @@ export function useDescontoAdicional({
     const premio = vinculados.get(resultado.cardId);
     const solicitacao = solicitacaoFor(resultado.seguradora);
     const multiplosProdutos =
+      !descontoAceitaVariosProdutos(resultado.seguradora) &&
       (cardsPorSeguradora.get(normalizarNomeSeguradora(resultado.seguradora)) ?? 0) > 1;
     const emAndamento =
       !!solicitacao && ["pendente", "aguardando_aceite"].includes(solicitacao.status);
