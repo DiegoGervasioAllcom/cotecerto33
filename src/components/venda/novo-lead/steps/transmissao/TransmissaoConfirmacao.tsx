@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Form } from "@/components/venda/novo-lead/types";
 import type { ResultadoCalculo } from "@/components/venda/novo-lead/hooks/useSimulacaoCalculo";
+import { marcaExibicaoCard } from "@/lib/seguradora-marcas";
 import { SeguradoraBadge } from "@/components/venda/novo-lead/SeguradoraBadge";
 import type { DadosComplementaresTransmissao } from "../TransmissaoDadosComplementares.schema";
 import { formatarDataBr, montarConfirmacaoQuiver } from "./confirmacao-quiver";
@@ -77,7 +78,7 @@ export function TransmissaoConfirmacao({
             <span className="muted small">Seguradora</span>
             <br />
             <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <SeguradoraBadge nome={resultado.seguradora} tam="xs" />
+              <SeguradoraBadge nome={marcaExibicaoCard(resultado)} tam="xs" />
               {resultado.seguradora}
             </strong>
           </div>

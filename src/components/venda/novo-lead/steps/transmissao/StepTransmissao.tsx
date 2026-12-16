@@ -19,6 +19,7 @@ import { ehCartaoYelum, ehDebitoYelum, ehPagamentoFamiliaYelum } from "@/lib/tra
 import { TransmissaoPagamentoYelum } from "./TransmissaoPagamentoYelum";
 import { ehCartaoMapfre, ehDebitoMapfre } from "@/lib/transmissao-mapfre";
 import { tipoPagamentoTokio } from "@/lib/transmissao-tokio-pagamento";
+import { marcaExibicaoCard } from "@/lib/seguradora-marcas";
 import { type PagamentoTransmissao } from "@/lib/transmissao-pagamento";
 import { TransmissaoResultado, type ResultadoTransmissaoEstado } from "./TransmissaoResultado";
 
@@ -162,7 +163,7 @@ export function StepTransmissao({
   if (faseAtual === "resultado") {
     body = (
       <TransmissaoResultado
-        seguradora={oferta.resultado.seguradora}
+        seguradora={marcaExibicaoCard(oferta.resultado)}
         resultado={resultadoTransmissao}
         tentarNovamente={tentarNovamente}
         f={f}

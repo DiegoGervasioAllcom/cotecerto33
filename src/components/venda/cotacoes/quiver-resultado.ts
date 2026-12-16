@@ -85,6 +85,8 @@ export const resultadoCalculoSchema = z.object({
   // é a chave EXATA para a transmissão escolher a oferta certa — sem declarar
   // aqui, o zod descartava o campo silenciosamente e ele nunca chegava à UI.
   produtoId: textoOpcional,
+  // Marca a exibir quando difere da seguradora (ex.: "msig" dentro do grupo Porto). Só visual.
+  marca: textoOpcional,
   opcoes: z.array(opcaoPremioSchema).default([]),
   formaPagamento: textoOpcional,
   formasPagamento: formasPagamentoSchema.optional(),

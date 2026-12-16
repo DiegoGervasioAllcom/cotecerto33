@@ -299,8 +299,8 @@ export function ImprimirCotacaoModal({
                     }
                     onClick={() => toggleSeguradora(s.id)}
                   >
-                    <SeguradoraBadge nome={s.seguradora} tam="sm" />
-                    <div className="pr-nome">{s.seguradora}</div>
+                    <SeguradoraBadge nome={s.marca ?? s.seguradora} tam="sm" />
+                    <div className="pr-nome">{s.marca ?? s.seguradora}</div>
                     <div className="pr-preco">{s.precoLabel || "—"}</div>
                     <span className="pr-check">
                       {on && (
