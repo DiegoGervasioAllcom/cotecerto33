@@ -548,8 +548,16 @@ function expandirOpcoesPorParcela(opcoes: OpcaoPremio[]): OpcaoPremio[] {
 
 export function gruposOpcoesResultado(resultado: ResultadoCalculo): GrupoOpcoesPremio[] {
   if ((resultado.premiosPorFormaPagamento?.length ?? 0) > 0) {
-    return (resultado.premiosPorFormaPagamento ?? []).flatMap((grupo, grupoIndex) => {
+    const todos = resultado.premiosPorFormaPagamento ?? [];
+    // Formas que o portal não precificou (Bradesco só preenche a forma selecionada: as outras
+    // chegam com "À vista --") não são oferecidas — viram grade vazia e não dá pra contratar.
+    // Se nenhuma forma tem preço, mantém todas (comportamento anterior).
+    const temPreco = (g: (typeof todos)[number]) =>
+      g.opcoes.some((o) => Number.isFinite(premioNumerico(o)));
+    const comPreco = todos.some(temPreco);
+    return todos.flatMap((grupo, grupoIndex) => {
       if (!grupo.formaPagamento.trim() || grupo.opcoes.length === 0) return [];
+      if (comPreco && !temPreco(grupo)) return [];
       const opcoesExpandidas = expandirOpcoesPorParcela(grupo.opcoes);
       return [
         {
