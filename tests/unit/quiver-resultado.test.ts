@@ -756,3 +756,93 @@ describe("agruparParcelamento", () => {
     ]);
   });
 });
+
+describe("gruposOpcoesResultado — Bradesco só precifica a forma selecionada", () => {
+  const semPreco = (franquia: string, tipo: string) => ({
+    tipo,
+    franquia,
+    parcelasOpcoes: ["À vista --"],
+  });
+  const resultado = parseQuiverResultado({
+    cards: [
+      {
+        seguradora: "bradesco",
+        produtoId: "10030_1",
+        formaPagamento: "Débito em Conta",
+        formasPagamento: {
+          opcoes: ["Boleto Bancário", "Débito em Conta", "Cartão de Crédito"],
+          selecionada: "Débito em Conta",
+        },
+        premiosPorFormaPagamento: [
+          {
+            formaPagamento: "Boleto Bancário",
+            opcoes: [semPreco("Franquia: R$ 6.377,63", "normal 100%")],
+          },
+          {
+            formaPagamento: "Débito em Conta",
+            opcoes: [
+              {
+                tipo: "normal 100%",
+                avista: "à vista R$ 3.581,47",
+                franquia: "Franquia: R$ 6.377,63",
+                parcelas: "6x sem juros de R$ 596,91",
+                parcelasOpcoes: ["À vista R$ 3.581,47", "2x R$ 1.790,73 *", "6x R$ 596,91 *"],
+              },
+            ],
+          },
+          {
+            formaPagamento: "Cartão de Crédito",
+            opcoes: [semPreco("Franquia: R$ 6.377,63", "normal 100%")],
+          },
+        ],
+      },
+    ],
+  })[0];
+
+  it("não oferece formas sem preço", () => {
+    expect(gruposOpcoesResultado(resultado).map((g) => g.formaPagamento)).toEqual([
+      "Débito em Conta",
+    ]);
+  });
+});
+
+describe("gruposOpcoesResultado — formas sem preço (casos de borda)", () => {
+  const card = (grupos: Array<{ f: string; preco: boolean }>) =>
+    parseQuiverResultado({
+      cards: [
+        {
+          seguradora: "x",
+          premiosPorFormaPagamento: grupos.map((g) => ({
+            formaPagamento: g.f,
+            opcoes: [
+              g.preco ? { tipo: "normal", avista: "à vista R$ 100,00" } : { tipo: "normal" },
+            ],
+          })),
+        },
+      ],
+    })[0];
+
+  it("mantém todas quando nenhuma tem preço", () => {
+    const r = card([
+      { f: "A", preco: false },
+      { f: "B", preco: false },
+    ]);
+    expect(gruposOpcoesResultado(r).map((g) => g.formaPagamento)).toEqual(["A", "B"]);
+  });
+
+  it("mantém todas quando todas têm preço", () => {
+    const r = card([
+      { f: "A", preco: true },
+      { f: "B", preco: true },
+    ]);
+    expect(gruposOpcoesResultado(r).map((g) => g.id)).toEqual(["forma-0", "forma-1"]);
+  });
+
+  it("ids não deslocam ao omitir uma forma", () => {
+    const r = card([
+      { f: "A", preco: false },
+      { f: "B", preco: true },
+    ]);
+    expect(gruposOpcoesResultado(r).map((g) => g.id)).toEqual(["forma-1"]);
+  });
+});
