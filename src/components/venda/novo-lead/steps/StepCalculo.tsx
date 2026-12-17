@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { Form } from "@/components/venda/novo-lead/types";
+import { FaltantesCalculoDialog } from "@/components/venda/novo-lead/FaltantesCalculoDialog";
 import { type ResultadoCalculo } from "@/components/venda/novo-lead/hooks/useSimulacaoCalculo";
 import type { DescontoAcoes } from "@/components/venda/novo-lead/hooks/useRecalcularSeguradora";
 import { useImprimirCotacaoModal } from "@/components/venda/cotacoes/ImprimirCotacaoModal";
@@ -94,6 +95,7 @@ export function StepCalculo({
     avisoRecalculoGeral,
     restaurarSelecao,
   } = descontoAcoes;
+  const [avisoFaltantes, setAvisoFaltantes] = useState(false);
   const progressoMap = useCalculoProgresso(calculando && cotacaoId ? [cotacaoId] : []);
   const progresso = cotacaoId ? progressoMap.get(cotacaoId) : undefined;
   const nSeguradorasCalculo = useSeguradorasDoCalculo(cotacaoId, calculando, progresso?.etapa);
@@ -292,20 +294,18 @@ export function StepCalculo({
         <div style={{ padding: "12px 0", marginBottom: 8 }}>
           <button
             className="btn btn-yellow"
-            disabled={!podeCalcular}
-            title={!podeCalcular ? `Faltam preencher: ${camposFaltantes.join(", ")}` : undefined}
-            onClick={doSimularCalculo}
+            onClick={() => (podeCalcular ? doSimularCalculo() : setAvisoFaltantes(true))}
           >
             <svg width="14" height="14">
               <use href="#i-bolt" />
             </svg>
-            {podeCalcular ? " Calcular agora" : " Faltam campos"}
+            {" Calcular agora"}
           </button>
-          {!podeCalcular && camposFaltantes.length > 0 && (
-            <div className="muted small" style={{ marginTop: 6 }}>
-              Faltam: {camposFaltantes.join(", ")}
-            </div>
-          )}
+          <FaltantesCalculoDialog
+            open={avisoFaltantes}
+            onClose={() => setAvisoFaltantes(false)}
+            faltantes={camposFaltantes}
+          />
         </div>
       )}
 
