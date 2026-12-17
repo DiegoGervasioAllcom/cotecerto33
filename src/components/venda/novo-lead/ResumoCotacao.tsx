@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Form } from "@/components/venda/novo-lead/types";
+import { FaltantesCalculoDialog } from "@/components/venda/novo-lead/FaltantesCalculoDialog";
 
 type Props = {
   f: Form;
@@ -29,6 +31,7 @@ export function ResumoCotacao({
   lastSavedAt,
   cotacaoId,
 }: Props) {
+  const [avisoFaltantes, setAvisoFaltantes] = useState(false);
   return (
     <div className="resumo">
       <div className="head">
@@ -278,10 +281,11 @@ export function ResumoCotacao({
       <div className="footer">
         <button
           className="btn btn-yellow"
-          disabled={!podeCalcular}
-          style={!podeCalcular ? { opacity: 0.5, cursor: "not-allowed" } : undefined}
-          title={!podeCalcular ? `Faltam preencher: ${camposFaltantes.join(", ")}` : undefined}
           onClick={() => {
+            if (!podeCalcular) {
+              setAvisoFaltantes(true);
+              return;
+            }
             setStep(5);
             doSimularCalculo();
           }}
@@ -291,11 +295,11 @@ export function ResumoCotacao({
           </svg>{" "}
           Calcular
         </button>
-        {!podeCalcular && camposFaltantes.length > 0 && (
-          <div className="muted small" style={{ marginTop: 4 }}>
-            Faltam: {camposFaltantes.join(", ")}
-          </div>
-        )}
+        <FaltantesCalculoDialog
+          open={avisoFaltantes}
+          onClose={() => setAvisoFaltantes(false)}
+          faltantes={camposFaltantes}
+        />
         <button
           className="btn btn-ghost btn-sm"
           onClick={() => void persistir()}
