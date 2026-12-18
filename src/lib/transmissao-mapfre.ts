@@ -52,6 +52,7 @@ export type DadosMapfre = {
   rendaMensal?: string;
   kitApolicePorEmail?: "Sim" | "Não";
   certificadoEmNomeDe?: string;
+  diaVencimentoDemaisParcelas?: string;
 };
 
 /** Número do documento como o portal recebe: sem . - / nem espaços, maiúsculas (o campo tem maxlength 12). */
@@ -96,6 +97,13 @@ export function ehCartaoMapfre(seguradora: string, formaPagamento: string): bool
   return ehSeguradoraMapfre(seguradora) && normalizar(formaPagamento).startsWith("cartao");
 }
 
+/** Dia de vencimento das demais parcelas: obrigatório em boleto e débito; no cartão o portal não pede. */
+export function exigeDiaVencimentoMapfre(seguradora: string, formaPagamento: string): boolean {
+  return ehSeguradoraMapfre(seguradora) && !ehCartaoMapfre(seguradora, formaPagamento);
+}
+
+export const REGEX_DIA_VENCIMENTO_MAPFRE = /^(?:[1-9]|[12]\d|30)$/;
+
 /** dd/mm/aaaa que existe no calendário e não é futura (`agora` injetável para teste). */
 export function dataEmissaoValida(valor: string | undefined, agora: Date = new Date()): boolean {
   const m = (valor ?? "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
@@ -111,9 +119,16 @@ export function dataEmissaoValida(valor: string | undefined, agora: Date = new D
 export function errosDadosMapfre(
   dados: DadosMapfre | undefined,
   agora?: Date,
+  exigeDia = false,
 ): Partial<
   Record<
-    "tipoDocumento" | "rg" | "dataEmissaoRg" | "orgaoEmissorRg" | "ramoAtividade" | "rendaMensal",
+    | "tipoDocumento"
+    | "rg"
+    | "dataEmissaoRg"
+    | "orgaoEmissorRg"
+    | "ramoAtividade"
+    | "rendaMensal"
+    | "diaVencimentoDemaisParcelas",
     string
   >
 > {
@@ -139,13 +154,22 @@ export function errosDadosMapfre(
   if (!d.rendaMensal || !(RENDAS_MENSAIS_MAPFRE as readonly string[]).includes(d.rendaMensal)) {
     erros.rendaMensal = "Informe a faixa de renda.";
   }
+  if (exigeDia && !REGEX_DIA_VENCIMENTO_MAPFRE.test((d.diaVencimentoDemaisParcelas ?? "").trim())) {
+    erros.diaVencimentoDemaisParcelas = "Escolha o dia de vencimento das demais parcelas.";
+  }
   return erros;
 }
 
 /** Regra de bloqueio (servidor). Devolve a mensagem, ou `null` (também para outras seguradoras). */
-export function erroDadosMapfre(seguradora: string, dados: DadosMapfre | undefined): string | null {
+export function erroDadosMapfre(
+  seguradora: string,
+  dados: DadosMapfre | undefined,
+  formaPagamento = "",
+): string | null {
   if (!ehSeguradoraMapfre(seguradora)) return null;
-  const primeiro = Object.values(errosDadosMapfre(dados))[0];
+  const primeiro = Object.values(
+    errosDadosMapfre(dados, undefined, exigeDiaVencimentoMapfre(seguradora, formaPagamento)),
+  )[0];
   if (primeiro) return `${primeiro} (exigido pela Mapfre)`;
   const k = dados?.kitApolicePorEmail;
   if (k !== undefined && k !== "Sim" && k !== "Não")
@@ -159,6 +183,7 @@ export type CamposMapfrePayload = DadosMapfre;
 export function camposMapfrePayload(
   seguradora: string,
   dados: DadosMapfre | undefined,
+  formaPagamento = "",
 ): CamposMapfrePayload {
   if (!ehSeguradoraMapfre(seguradora) || !dados) return {};
   const c: CamposMapfrePayload = {};
@@ -170,6 +195,9 @@ export function camposMapfrePayload(
   if (dados.ramoAtividade) c.ramoAtividade = dados.ramoAtividade;
   if (dados.rendaMensal) c.rendaMensal = dados.rendaMensal;
   if (dados.kitApolicePorEmail) c.kitApolicePorEmail = dados.kitApolicePorEmail;
+  const dia = dados.diaVencimentoDemaisParcelas?.trim();
+  if (dia && exigeDiaVencimentoMapfre(seguradora, formaPagamento))
+    c.diaVencimentoDemaisParcelas = dia;
   const cert = dados.certificadoEmNomeDe?.trim();
   if (cert) c.certificadoEmNomeDe = cert;
   return c;

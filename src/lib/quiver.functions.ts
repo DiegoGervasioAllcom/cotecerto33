@@ -40,6 +40,7 @@ import {
   camposMapfrePayload,
   camposPagamentoMapfrePayload,
   erroDadosMapfre,
+  exigeDiaVencimentoMapfre,
   ehSeguradoraMapfre,
   normalizarDocumentoMapfre,
   erroPagamentoMapfre,
@@ -1071,7 +1072,11 @@ export const transmitirPropostaQuiver = createServerFn({ method: "POST" })
     if (erroAllianz) throw new Error(erroAllianz);
 
     // Mapfre: tipo de documento, emissão, órgão, ramo e renda (sem padrão) e, no débito, conta + aceite do titular.
-    const erroMapfre = erroDadosMapfre(data.seguradora, data.dadosComplementares);
+    const erroMapfre = erroDadosMapfre(
+      data.seguradora,
+      data.dadosComplementares,
+      data.formaPagamento,
+    );
     if (erroMapfre) throw new Error(erroMapfre);
     const erroPagamentoDaMapfre = erroPagamentoMapfre(
       data.seguradora,
@@ -1142,7 +1147,7 @@ export const transmitirPropostaQuiver = createServerFn({ method: "POST" })
       ...camposPortoPayload(data.seguradora, data.opcao, data.dadosComplementares),
       ...camposTokioPayload(data.seguradora, data.dadosComplementares),
       ...camposAllianzPayload(data.seguradora, data.dadosComplementares, veiculo?.alienado),
-      ...camposMapfrePayload(data.seguradora, data.dadosComplementares),
+      ...camposMapfrePayload(data.seguradora, data.dadosComplementares, data.formaPagamento),
       // Cartão da Mapfre não envia `cartao` (o robô recusa): só o débito leva conta + aceite.
       ...camposPagamentoMapfrePayload(data.seguradora, data.formaPagamento, data.pagamento?.mapfre),
       ...camposBradescoPayload(data.seguradora, data.dadosComplementares),
@@ -1180,7 +1185,12 @@ export const transmitirPropostaQuiver = createServerFn({ method: "POST" })
       ...complementos,
       email: contato.email,
       dddCelular: celular.length >= 2 ? celular.slice(0, 2) : undefined,
-      diaVencimentoDemaisParcelas: data.dadosComplementares?.diaVencimentoDemaisParcelas,
+      // Mapfre no cartão não tem o campo no portal: não envia um dia que sobrou no estado.
+      diaVencimentoDemaisParcelas:
+        ehSeguradoraMapfre(data.seguradora) &&
+        !exigeDiaVencimentoMapfre(data.seguradora, data.formaPagamento)
+          ? undefined
+          : data.dadosComplementares?.diaVencimentoDemaisParcelas,
       desejaReceberPropostaPorEmail: data.dadosComplementares?.desejaReceberPropostaPorEmail,
       // Tokio (débito/cartão): titular, conta e dia de vencimento vêm do passo "Pagamento" (dado sensível,
       // não persistido). Vem DEPOIS do dia das dadosComplementares: na Tokio aquele campo não existe.

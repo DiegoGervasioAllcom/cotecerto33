@@ -19,7 +19,7 @@ import {
   tipoLogradouroYelumDoEndereco,
 } from "@/lib/transmissao-yelum";
 import { ehSeguradoraHdi, ERRO_PRODUTO_SEM_ID_HDI, ufPlacaDoEndereco } from "@/lib/transmissao-hdi";
-import { ehSeguradoraMapfre } from "@/lib/transmissao-mapfre";
+import { ehSeguradoraMapfre, exigeDiaVencimentoMapfre } from "@/lib/transmissao-mapfre";
 import { mascararData } from "@/lib/transmissao-pagador";
 import { baseDoForm } from "@/lib/transmissao-rascunho";
 import {
@@ -217,7 +217,7 @@ export function TransmissaoDadosComplementares({
         : ehBradesco
           ? validarDadosComplementaresBradesco(dados)
           : ehMapfre
-            ? validarDadosComplementaresMapfre(dados)
+            ? validarDadosComplementaresMapfre(dados, formaPagamento)
             : ehAllianz
               ? validarDadosComplementaresAllianz(dados)
               : ehTokio
@@ -478,6 +478,7 @@ export function TransmissaoDadosComplementares({
           dados={dados}
           erros={erros}
           nomeSegurado={f.nome}
+          exigeDiaVencimento={exigeDiaVencimentoMapfre(resultado.seguradora, formaPagamento)}
           onChange={upMapfre}
         />
       )}
