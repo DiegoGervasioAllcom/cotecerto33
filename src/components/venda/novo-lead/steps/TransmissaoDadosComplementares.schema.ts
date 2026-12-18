@@ -105,10 +105,13 @@ const camposBaseTokio = camposBase.partial({
   desejaReceberPropostaPorEmail: true,
 });
 
-// Mapfre: sem RG (número), renavam nem cor. O órgão emissor dela tem texto longo ("MAE - MIN. DA AERONAUTICA").
+// Mapfre: o RG (número do documento) é validado por tipo em errosDadosMapfre; sem renavam nem cor. O órgão emissor dela tem texto longo ("MAE - MIN. DA AERONAUTICA").
 const camposBaseMapfre = camposBase
-  .partial({ rg: true, renavam: true, corVeiculo: true, diaVencimentoDemaisParcelas: true })
-  .extend({ orgaoEmissorRg: z.string().trim().min(1, "Informe o órgão emissor.").max(40) });
+  .partial({ renavam: true, corVeiculo: true, diaVencimentoDemaisParcelas: true })
+  .extend({
+    rg: z.string().trim().max(30, "Número do documento muito longo."),
+    orgaoEmissorRg: z.string().trim().min(1, "Informe o órgão emissor.").max(40),
+  });
 
 // Bradesco: documento e órgão vêm do cadastro no portal; sem renavam nem cor.
 const camposBaseBradesco = camposBase.partial({
@@ -363,12 +366,7 @@ export function validarDadosComplementaresAllianz(dados: DadosComplementaresTran
 }
 
 /** Campos do formulário geral que a Efetivação da Mapfre NÃO tem (o estado do form os guarda como ""). */
-const CAMPOS_AUSENTES_NA_MAPFRE = [
-  "rg",
-  "renavam",
-  "corVeiculo",
-  "diaVencimentoDemaisParcelas",
-] as const;
+const CAMPOS_AUSENTES_NA_MAPFRE = ["renavam", "corVeiculo", "diaVencimentoDemaisParcelas"] as const;
 
 /**
  * Valida os dados da Mapfre (mesma técnica: campos que ela não tem saem ANTES e voltam como ""). Tipo de documento,
@@ -383,7 +381,6 @@ export function validarDadosComplementaresMapfre(dados: DadosComplementaresTrans
     success: true as const,
     data: {
       ...r.data,
-      rg: "",
       renavam: "",
       corVeiculo: "",
       diaVencimentoDemaisParcelas: "",

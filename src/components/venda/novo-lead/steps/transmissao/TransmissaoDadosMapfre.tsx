@@ -11,6 +11,7 @@ import type { DadosComplementaresTransmissao } from "../TransmissaoDadosCompleme
 export type CamposMapfre = Pick<
   DadosComplementaresTransmissao,
   | "tipoDocumento"
+  | "rg"
   | "dataEmissaoRg"
   | "orgaoEmissorRg"
   | "ramoAtividade"
@@ -28,7 +29,7 @@ type Props = {
 };
 
 // Campos que só a Efetivação da Mapfre exige. Documento, emissão, órgão, ramo e renda são declarações do vendedor:
-// sem valor padrão. O número do documento, o renavam e o país de nascimento não são pedidos.
+// sem valor padrão. O renavam e o país de nascimento não são pedidos.
 export function TransmissaoDadosMapfre({ dados, erros, nomeSegurado, onChange }: Props) {
   const erro = (chave: keyof CamposMapfre) =>
     erros[chave] ? (
@@ -77,6 +78,21 @@ export function TransmissaoDadosMapfre({ dados, erros, nomeSegurado, onChange }:
       <div className="acc-sec-t">Dados da proposta (Mapfre)</div>
       <div className="wizard-grid cols-3" data-testid="transmissao-mapfre-dados">
         {select("tipoDocumento", "Tipo de documento", TIPOS_DOCUMENTO_MAPFRE)}
+        <div className="field-group">
+          <label htmlFor="transmissao-rg">
+            Número do documento<span className="req">*</span>
+          </label>
+          <input
+            id="transmissao-rg"
+            className="input"
+            maxLength={20}
+            autoComplete="off"
+            value={dados.rg ?? ""}
+            {...aria("rg")}
+            onChange={(e) => onChange("rg", e.target.value)}
+          />
+          {erro("rg")}
+        </div>
         <div className="field-group">
           <label htmlFor="transmissao-dataEmissaoRg">
             Data de emissão<span className="req">*</span>

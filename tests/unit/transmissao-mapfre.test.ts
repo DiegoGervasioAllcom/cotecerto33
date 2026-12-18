@@ -10,6 +10,8 @@ import {
   ehCartaoMapfre,
   ehDebitoMapfre,
   ehSeguradoraMapfre,
+  erroNumeroDocumentoMapfre,
+  normalizarDocumentoMapfre,
   erroDadosMapfre,
   erroPagamentoMapfre,
 } from "@/lib/transmissao-mapfre";
@@ -25,6 +27,7 @@ import {
 
 const ok = {
   tipoDocumento: "RG - REGISTRO GERAL",
+  rg: "12345678",
   dataEmissaoRg: "10/05/2015",
   orgaoEmissorRg: "SSP - SP",
   ramoAtividade: RAMOS_ATIVIDADE_MAPFRE[0],
@@ -105,20 +108,24 @@ describe("Mapfre — data de emissão", () => {
 });
 
 describe("Mapfre — schema (validação do passo)", () => {
-  it("passa com os 5 obrigatórios", () => {
+  it("passa com os obrigatórios", () => {
     expect(validarDadosComplementaresMapfre(form(ok)).success).toBe(true);
   });
-  it.each(["tipoDocumento", "dataEmissaoRg", "orgaoEmissorRg", "ramoAtividade", "rendaMensal"])(
-    "exige %s (sem valor padrão)",
-    (campo) => {
-      const r = validarDadosComplementaresMapfre(form({ ...ok, [campo]: "" }));
-      expect(r.success).toBe(false);
-      if (!r.success) expect(r.error.issues.some((i) => i.path[0] === campo)).toBe(true);
-    },
-  );
-  it("não exige RG, renavam nem cor", () => {
+  it.each([
+    "tipoDocumento",
+    "rg",
+    "dataEmissaoRg",
+    "orgaoEmissorRg",
+    "ramoAtividade",
+    "rendaMensal",
+  ])("exige %s (sem valor padrão)", (campo) => {
+    const r = validarDadosComplementaresMapfre(form({ ...ok, [campo]: "" }));
+    expect(r.success).toBe(false);
+    if (!r.success) expect(r.error.issues.some((i) => i.path[0] === campo)).toBe(true);
+  });
+  it("mantém o número do documento; não exige renavam nem cor", () => {
     const r = validarDadosComplementaresMapfre(form(ok));
-    expect(r.success && r.data.rg).toBe("");
+    expect(r.success && r.data.rg).toBe("12345678");
   });
   it("recusa valores fora das listas", () => {
     expect(
@@ -135,7 +142,7 @@ describe("Mapfre — servidor e payload", () => {
     expect(erroDadosMapfre("Porto", undefined)).toBeNull();
     expect(camposMapfrePayload("Porto", ok)).toEqual({});
   });
-  it("exige os 5 campos", () => {
+  it("exige os campos obrigatórios", () => {
     expect(erroDadosMapfre("Mapfre", ok)).toBeNull();
     expect(erroDadosMapfre("Mapfre", { ...ok, tipoDocumento: undefined })).toMatch(/documento/i);
     expect(erroDadosMapfre("Mapfre", undefined)).not.toBeNull();
@@ -190,5 +197,31 @@ describe("Mapfre — pagamento", () => {
     });
     expect(campos).toEqual({});
     expect(AVISO_CARTAO_MAPFRE).toMatch(/link por e-mail e WhatsApp/);
+  });
+});
+
+describe("Mapfre — número do documento", () => {
+  it("normaliza pontuação, espaços e caixa", () => {
+    expect(normalizarDocumentoMapfre(" 12.345.678-x ")).toBe("12345678X");
+    expect(camposMapfrePayload("Mapfre", { ...ok, rg: "12.345.678-9" }).rg).toBe("123456789");
+  });
+  it.each([
+    ["RG - REGISTRO GERAL", "12.345.678-9", null],
+    ["RG - REGISTRO GERAL", "1234", "5 a 12"],
+    ["RG - REGISTRO GERAL", "1234567890123", "5 a 12"],
+    ["RG - REGISTRO GERAL", "", "Informe"],
+    ["RG - REGISTRO GERAL", "123@456", "letras e números"],
+    ["CNH - CARTEIRA NACIONAL HABILITACAO", "12345678901", null],
+    ["CNH - CARTEIRA NACIONAL HABILITACAO", "1234567890A", "11 dígitos"],
+    ["PSP - PASSAPORTE", "AB123456", null],
+    ["PSP - PASSAPORTE", "AB123", "6 a 9"],
+    ["PSP - PASSAPORTE", "AB12345678", "6 a 9"],
+  ])("%s %s", (tipo, rg, esperado) => {
+    const e = erroNumeroDocumentoMapfre(tipo, rg);
+    if (esperado === null) expect(e).toBeNull();
+    else expect(e).toContain(esperado);
+  });
+  it("servidor recusa sem o número", () => {
+    expect(erroDadosMapfre("Mapfre", { ...ok, rg: undefined })).toMatch(/número do documento/i);
   });
 });
