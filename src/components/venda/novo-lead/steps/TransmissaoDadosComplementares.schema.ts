@@ -11,7 +11,11 @@ import { errosDadosBradesco, RENDAS_MENSAIS_BRADESCO } from "@/lib/transmissao-b
 import { nomeCanonicoSeguradora } from "@/lib/seguradora-canonica";
 import { errosDadosHdi, FAIXAS_SALARIAIS_HDI } from "@/lib/transmissao-hdi";
 import { errosDadosYelum, RENDAS_MENSAIS_YELUM } from "@/lib/transmissao-yelum";
-import { errosDadosMapfre, RENDAS_MENSAIS_MAPFRE } from "@/lib/transmissao-mapfre";
+import {
+  errosDadosMapfre,
+  exigeDiaVencimentoMapfre,
+  RENDAS_MENSAIS_MAPFRE,
+} from "@/lib/transmissao-mapfre";
 import { RAMOS_ATIVIDADE_ALLIANZ } from "@/components/venda/novo-lead/enumsRamoAtividadeAllianz";
 import { RAMOS_ATIVIDADE_PORTO } from "@/components/venda/novo-lead/enumsRamoAtividade";
 
@@ -366,15 +370,22 @@ export function validarDadosComplementaresAllianz(dados: DadosComplementaresTran
 }
 
 /** Campos do formulário geral que a Efetivação da Mapfre NÃO tem (o estado do form os guarda como ""). */
-const CAMPOS_AUSENTES_NA_MAPFRE = ["renavam", "corVeiculo", "diaVencimentoDemaisParcelas"] as const;
+const CAMPOS_AUSENTES_NA_MAPFRE = ["renavam", "corVeiculo"] as const;
 
 /**
  * Valida os dados da Mapfre (mesma técnica: campos que ela não tem saem ANTES e voltam como ""). Tipo de documento,
  * data de emissão, órgão, ramo e renda são obrigatórios e sem valor padrão.
  */
-export function validarDadosComplementaresMapfre(dados: DadosComplementaresTransmissao) {
+export function validarDadosComplementaresMapfre(
+  dados: DadosComplementaresTransmissao,
+  formaPagamento = "",
+) {
   const copia: Record<string, unknown> = { ...dados };
   for (const campo of CAMPOS_AUSENTES_NA_MAPFRE) delete copia[campo];
+  // Dia das demais parcelas: obrigatório em boleto/débito (regex do schema); no cartão o portal não pede.
+  const exigeDia = exigeDiaVencimentoMapfre("Mapfre", formaPagamento);
+  if (exigeDia) copia.diaVencimentoDemaisParcelas = dados.diaVencimentoDemaisParcelas ?? "";
+  else delete copia.diaVencimentoDemaisParcelas;
   const r = dadosComplementaresTransmissaoMapfreSchema.safeParse(copia);
   if (!r.success) return r;
   return {
@@ -383,7 +394,7 @@ export function validarDadosComplementaresMapfre(dados: DadosComplementaresTrans
       ...r.data,
       renavam: "",
       corVeiculo: "",
-      diaVencimentoDemaisParcelas: "",
+      diaVencimentoDemaisParcelas: exigeDia ? (dados.diaVencimentoDemaisParcelas ?? "") : "",
       desejaReceberPropostaPorEmail: dados.desejaReceberPropostaPorEmail,
     } as DadosComplementaresTransmissao,
   };

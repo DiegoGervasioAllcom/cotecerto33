@@ -5,6 +5,7 @@ import {
   RENDAS_MENSAIS_MAPFRE,
   TIPOS_DOCUMENTO_MAPFRE,
   camposMapfrePayload,
+  exigeDiaVencimentoMapfre,
   camposPagamentoMapfrePayload,
   dataEmissaoValida,
   ehCartaoMapfre,
@@ -32,6 +33,7 @@ const ok = {
   orgaoEmissorRg: "SSP - SP",
   ramoAtividade: RAMOS_ATIVIDADE_MAPFRE[0],
   rendaMensal: "Até R$ 3.500,00",
+  diaVencimentoDemaisParcelas: "10",
 };
 
 const form = (extra: Record<string, unknown> = {}): DadosComplementaresTransmissao =>
@@ -223,5 +225,59 @@ describe("Mapfre — número do documento", () => {
   });
   it("servidor recusa sem o número", () => {
     expect(erroDadosMapfre("Mapfre", { ...ok, rg: undefined })).toMatch(/número do documento/i);
+  });
+});
+
+describe("Mapfre — dia de vencimento das demais parcelas", () => {
+  const semDia = { ...ok, diaVencimentoDemaisParcelas: "" };
+  it("exigido em boleto e débito, não no cartão", () => {
+    expect(exigeDiaVencimentoMapfre("Mapfre", "Boleto Bancário")).toBe(true);
+    expect(exigeDiaVencimentoMapfre("Mapfre", "Débito em Conta")).toBe(true);
+    expect(exigeDiaVencimentoMapfre("Mapfre", "Cartão de Crédito")).toBe(false);
+    expect(exigeDiaVencimentoMapfre("Porto", "Boleto Bancário")).toBe(false);
+  });
+  it.each(["Boleto Bancário", "Débito em Conta"])("schema recusa vazio em %s", (forma) => {
+    const r = validarDadosComplementaresMapfre(form(semDia), forma);
+    expect(r.success).toBe(false);
+    if (!r.success)
+      expect(r.error.issues.some((i) => i.path[0] === "diaVencimentoDemaisParcelas")).toBe(true);
+  });
+  it("schema recusa dia fora de 1-30 e aceita 1 e 30", () => {
+    for (const dia of ["0", "31", "ab"]) {
+      expect(
+        validarDadosComplementaresMapfre(
+          form({ ...ok, diaVencimentoDemaisParcelas: dia }),
+          "Boleto",
+        ).success,
+      ).toBe(false);
+    }
+    for (const dia of ["1", "30"]) {
+      expect(
+        validarDadosComplementaresMapfre(
+          form({ ...ok, diaVencimentoDemaisParcelas: dia }),
+          "Boleto",
+        ).success,
+      ).toBe(true);
+    }
+  });
+  it("cartão: não exige e devolve vazio", () => {
+    const r = validarDadosComplementaresMapfre(form(semDia), "Cartão de Crédito");
+    expect(r.success && r.data.diaVencimentoDemaisParcelas).toBe("");
+  });
+  it("servidor: bloqueia sem dia em boleto/débito, libera no cartão", () => {
+    expect(erroDadosMapfre("Mapfre", semDia, "Boleto Bancário")).toMatch(/dia de vencimento/i);
+    expect(erroDadosMapfre("Mapfre", semDia, "Débito em Conta")).toMatch(/dia de vencimento/i);
+    expect(
+      erroDadosMapfre("Mapfre", { ...ok, diaVencimentoDemaisParcelas: "31" }, "Boleto"),
+    ).toMatch(/dia de vencimento/i);
+    expect(erroDadosMapfre("Mapfre", semDia, "Cartão de Crédito")).toBeNull();
+  });
+  it("payload leva o dia em boleto/débito e omite no cartão", () => {
+    expect(camposMapfrePayload("Mapfre", ok, "Boleto Bancário").diaVencimentoDemaisParcelas).toBe(
+      "10",
+    );
+    expect(
+      camposMapfrePayload("Mapfre", ok, "Cartão de Crédito").diaVencimentoDemaisParcelas,
+    ).toBeUndefined();
   });
 });

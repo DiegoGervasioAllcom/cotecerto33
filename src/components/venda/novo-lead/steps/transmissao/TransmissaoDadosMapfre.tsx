@@ -18,6 +18,7 @@ export type CamposMapfre = Pick<
   | "rendaMensal"
   | "kitApolicePorEmail"
   | "certificadoEmNomeDe"
+  | "diaVencimentoDemaisParcelas"
 >;
 type ErrosMapfre = Partial<Record<keyof CamposMapfre, string>>;
 
@@ -25,12 +26,20 @@ type Props = {
   dados: CamposMapfre;
   erros: ErrosMapfre;
   nomeSegurado: string;
+  /** Boleto e débito pedem o dia; cartão não. */
+  exigeDiaVencimento: boolean;
   onChange: <K extends keyof CamposMapfre>(chave: K, valor: CamposMapfre[K]) => void;
 };
 
 // Campos que só a Efetivação da Mapfre exige. Documento, emissão, órgão, ramo e renda são declarações do vendedor:
 // sem valor padrão. O renavam e o país de nascimento não são pedidos.
-export function TransmissaoDadosMapfre({ dados, erros, nomeSegurado, onChange }: Props) {
+export function TransmissaoDadosMapfre({
+  dados,
+  erros,
+  nomeSegurado,
+  exigeDiaVencimento,
+  onChange,
+}: Props) {
   const erro = (chave: keyof CamposMapfre) =>
     erros[chave] ? (
       <span
@@ -128,6 +137,33 @@ export function TransmissaoDadosMapfre({ dados, erros, nomeSegurado, onChange }:
           {erro("ramoAtividade")}
         </div>
 
+        {exigeDiaVencimento && (
+          <div className="field-group">
+            <label htmlFor="transmissao-dia-vencimento">
+              Dia de vencimento das demais parcelas<span className="req">*</span>
+            </label>
+            <select
+              id="transmissao-dia-vencimento"
+              className="input"
+              value={dados.diaVencimentoDemaisParcelas ?? ""}
+              aria-invalid={Boolean(erros.diaVencimentoDemaisParcelas)}
+              aria-describedby={
+                erros.diaVencimentoDemaisParcelas
+                  ? "transmissao-diaVencimentoDemaisParcelas-erro"
+                  : undefined
+              }
+              onChange={(e) => onChange("diaVencimentoDemaisParcelas", e.target.value)}
+            >
+              <option value="">Selecione</option>
+              {Array.from({ length: 30 }, (_, i) => String(i + 1)).map((dia) => (
+                <option key={dia} value={dia}>
+                  {dia}
+                </option>
+              ))}
+            </select>
+            {erro("diaVencimentoDemaisParcelas")}
+          </div>
+        )}
         <div className="field-group">
           <label htmlFor="transmissao-kitApolicePorEmail">Kit da apólice por e-mail?</label>
           <select
