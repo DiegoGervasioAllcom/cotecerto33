@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { escolherGrupoPadrao } from "@/lib/forma-pagamento-padrao";
 import { Link } from "@tanstack/react-router";
 import type { Form } from "@/components/venda/novo-lead/types";
 import { FaltantesCalculoDialog } from "@/components/venda/novo-lead/FaltantesCalculoDialog";
@@ -140,7 +141,7 @@ export function StepCalculo({
   const secoes = useMemo(() => secoesDisponiveis(resultados), [resultados]);
 
   function escolhaDoCard(r: ResultadoCalculo): EscolhaCard {
-    const primeiroGrupo = gruposOpcoesResultado(r)[0];
+    const primeiroGrupo = escolherGrupoPadrao(r.seguradora, gruposOpcoesResultado(r));
     return (
       escolhas[r.cardId] ?? {
         grupoId: primeiroGrupo?.id ?? "",
