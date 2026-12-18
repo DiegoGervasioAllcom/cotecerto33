@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { escolherGrupoPadrao } from "@/lib/forma-pagamento-padrao";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { transmitirPropostaQuiver } from "@/lib/quiver.functions";
@@ -214,7 +215,7 @@ export function ComparativoQuiver({
   }
 
   function escolhaDoCard(r: ResultadoCalculo): EscolhaCard {
-    const primeiroGrupo = gruposOpcoesResultado(r)[0];
+    const primeiroGrupo = escolherGrupoPadrao(r.seguradora, gruposOpcoesResultado(r));
     return (
       escolhas[r.cardId] ?? {
         grupoId: primeiroGrupo?.id ?? "",
