@@ -87,7 +87,7 @@ export function TransmissaoDadosComplementares({
   const ehTokio = nomeCanonicoSeguradora(resultado.seguradora) === "tokio";
   // Allianz: Efetivação própria — sem RG, renavam, cor nem PEP; renda, ramo e "veículo alienado" próprios.
   const ehAllianz = ehSeguradoraAllianz(resultado.seguradora);
-  // Mapfre: Efetivação própria — documento/emissão/órgão/ramo/renda do vendedor; sem RG (número), renavam nem cor.
+  // Mapfre: Efetivação própria — documento/emissão/órgão/ramo/renda e número do documento do vendedor; sem renavam nem cor.
   const ehMapfre = ehSeguradoraMapfre(resultado.seguradora);
   // Bradesco: ramo, renda e tipo de logradouro do vendedor; documento/órgão vêm do portal; sem renavam nem cor.
   const ehBradesco = ehSeguradoraBradesco(resultado.seguradora);
@@ -181,7 +181,12 @@ export function TransmissaoDadosComplementares({
 
   function upMapfre<K extends keyof CamposMapfre>(key: K, value: CamposMapfre[K]) {
     setDados((atual) => ({ ...atual, [key]: value }));
-    setErros((atual) => ({ ...atual, [key]: undefined }));
+    // O tipo de documento muda a regra do número: o erro antigo do número deixa de valer (revalida ao avançar).
+    setErros((atual) => ({
+      ...atual,
+      [key]: undefined,
+      ...(key === "tipoDocumento" ? { rg: undefined } : {}),
+    }));
   }
 
   function upTokio<K extends keyof CamposTokio>(key: K, value: CamposTokio[K]) {

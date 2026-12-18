@@ -40,6 +40,8 @@ import {
   camposMapfrePayload,
   camposPagamentoMapfrePayload,
   erroDadosMapfre,
+  ehSeguradoraMapfre,
+  normalizarDocumentoMapfre,
   erroPagamentoMapfre,
 } from "@/lib/transmissao-mapfre";
 import { camposAllianzPayload, erroDadosAllianz } from "@/lib/transmissao-allianz";
@@ -1160,7 +1162,9 @@ export const transmitirPropostaQuiver = createServerFn({ method: "POST" })
       ...campoSimulacao(process.env.SELF_QUIVER_TRANSMISSAO_SIMULACAO),
       // Campos do formulário de efetivação — priorizamos os dados confirmados
       // pelo vendedor e usamos o cadastro da cotação como fallback.
-      rg: data.dadosComplementares?.rg,
+      rg: ehSeguradoraMapfre(data.seguradora)
+        ? normalizarDocumentoMapfre(data.dadosComplementares?.rg)
+        : data.dadosComplementares?.rg,
       dataEmissaoRg: data.dadosComplementares?.dataEmissaoRg,
       orgaoEmissorRg: data.dadosComplementares?.orgaoEmissorRg,
       renavam: data.dadosComplementares?.renavam || veiculo?.renavam || undefined,

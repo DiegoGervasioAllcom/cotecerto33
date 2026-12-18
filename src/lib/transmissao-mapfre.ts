@@ -1,7 +1,7 @@
 // Módulo compartilhado (cliente + servidor): campos da transmissão que só a Mapfre exige. Espelha o contrato do robô em
 // `POST /transmissao` (`tipoDocumento`, `dataEmissaoRg`, `orgaoEmissorRg`, `ramoAtividade`, `rendaMensal`, `kitApolicePorEmail`,
 // `certificadoEmNomeDe`, `contaDebito` + `cienteTitularConta`). Tipo de documento, data de emissão, órgão, ramo e renda são
-// declarações do vendedor: SEM valor padrão. País de nascimento é fixo no robô. Sem RG (número), renavam nem cartão.
+// declarações do vendedor: SEM valor padrão. País de nascimento é fixo no robô. Número do documento vai como `rg`. Sem renavam nem cartão.
 import { RAMOS_ATIVIDADE_MAPFRE } from "@/components/venda/novo-lead/enumsRamoAtividadeMapfre";
 import { nomeCanonicoSeguradora } from "@/lib/seguradora-canonica";
 import { validarContaDebito, bancosDaSeguradora, type ContaDebito } from "@/lib/transmissao-debito";
@@ -45,6 +45,7 @@ export const AVISO_CARTAO_MAPFRE =
 
 export type DadosMapfre = {
   tipoDocumento?: string;
+  rg?: string;
   dataEmissaoRg?: string;
   orgaoEmissorRg?: string;
   ramoAtividade?: string;
@@ -52,6 +53,30 @@ export type DadosMapfre = {
   kitApolicePorEmail?: "Sim" | "Não";
   certificadoEmNomeDe?: string;
 };
+
+/** Número do documento como o portal recebe: sem . - / nem espaços, maiúsculas (o campo tem maxlength 12). */
+export function normalizarDocumentoMapfre(valor: string | undefined): string {
+  return (valor ?? "").replace(/[.\-/\s]/g, "").toUpperCase();
+}
+
+/** Erro do número do documento conforme o tipo (valida o valor normalizado), ou `null`. */
+export function erroNumeroDocumentoMapfre(
+  tipoDocumento: string | undefined,
+  rg: string | undefined,
+): string | null {
+  const n = normalizarDocumentoMapfre(rg);
+  if (!n) return "Informe o número do documento.";
+  if (!/^[A-Z0-9]+$/.test(n)) return "Use só letras e números (pontos e traços são ignorados).";
+  if (tipoDocumento?.startsWith("CNH")) {
+    return /^\d{11}$/.test(n) ? null : "A CNH tem 11 dígitos.";
+  }
+  if (tipoDocumento?.startsWith("PSP")) {
+    return n.length >= 6 && n.length <= 9 ? null : "O passaporte tem de 6 a 9 caracteres.";
+  }
+  return n.length >= 5 && n.length <= 12
+    ? null
+    : "O número do documento deve ter de 5 a 12 caracteres.";
+}
 
 export function ehSeguradoraMapfre(seguradora: string): boolean {
   return nomeCanonicoSeguradora(seguradora) === "mapfre";
@@ -82,13 +107,13 @@ export function dataEmissaoValida(valor: string | undefined, agora: Date = new D
   return a >= 1900 && data <= hoje;
 }
 
-/** Erro por campo dos 5 obrigatórios da Mapfre ({} se tudo certo). Usado pelo schema e pelo servidor. */
+/** Erro por campo dos 6 obrigatórios da Mapfre ({} se tudo certo). Usado pelo schema e pelo servidor. */
 export function errosDadosMapfre(
   dados: DadosMapfre | undefined,
   agora?: Date,
 ): Partial<
   Record<
-    "tipoDocumento" | "dataEmissaoRg" | "orgaoEmissorRg" | "ramoAtividade" | "rendaMensal",
+    "tipoDocumento" | "rg" | "dataEmissaoRg" | "orgaoEmissorRg" | "ramoAtividade" | "rendaMensal",
     string
   >
 > {
@@ -100,6 +125,8 @@ export function errosDadosMapfre(
   ) {
     erros.tipoDocumento = "Escolha o tipo de documento.";
   }
+  const erroRg = erroNumeroDocumentoMapfre(d.tipoDocumento, d.rg);
+  if (erroRg) erros.rg = erroRg;
   if (!dataEmissaoValida(d.dataEmissaoRg, agora)) {
     erros.dataEmissaoRg = "Informe uma data de emissão válida (dd/mm/aaaa), não futura.";
   }
@@ -136,6 +163,8 @@ export function camposMapfrePayload(
   if (!ehSeguradoraMapfre(seguradora) || !dados) return {};
   const c: CamposMapfrePayload = {};
   if (dados.tipoDocumento) c.tipoDocumento = dados.tipoDocumento;
+  const rg = normalizarDocumentoMapfre(dados.rg);
+  if (rg) c.rg = rg;
   if (dados.dataEmissaoRg) c.dataEmissaoRg = dados.dataEmissaoRg;
   if (dados.orgaoEmissorRg) c.orgaoEmissorRg = dados.orgaoEmissorRg;
   if (dados.ramoAtividade) c.ramoAtividade = dados.ramoAtividade;
