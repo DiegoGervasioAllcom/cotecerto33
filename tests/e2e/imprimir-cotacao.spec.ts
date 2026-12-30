@@ -372,3 +372,93 @@ test.describe("Imprimir cotação — identificar o produto e imprimir uma propo
     }
   });
 });
+
+test.describe("Imprimir cotação — escolher a franquia que sai no documento", () => {
+  let fixture: CotacaoQuiverFixture;
+
+  test.beforeEach(async ({ page }) => {
+    test.setTimeout(45_000);
+    fixture = await criarCotacaoQuiverFixture();
+    await definirSeguradorasSelE2E(fixture.cotacaoId, ["Porto", "Suhai"]);
+    const res = await page.request.post("/api/webhooks/quiver", {
+      headers: QUIVER_WEBHOOK_HEADERS,
+      data: {
+        cotacaoId: fixture.cotacaoId,
+        temPremios: true,
+        cards: [
+          {
+            index: 0,
+            seguradora: "Porto",
+            opcoes: [{ tipo: "normal 100%", franquia: "R$ 3.000,00", avista: "R$ 2.000,00" }],
+          },
+          {
+            index: 1,
+            seguradora: "Suhai",
+            produto: "Compreensiva",
+            // Como o robô manda: `avista` vazio, à vista só na lista de parcelas.
+            opcoes: [
+              { tipo: "principal" },
+              {
+                tipo: "normal 100%",
+                franquia: "Franquia: R$ 6.560,00",
+                parcelas: "à vista R$ 4.528,54",
+                parcelasOpcoes: ["à vista R$ 4.528,54", "2x sem juros de R$ 2.264,27"],
+              },
+              {
+                tipo: "reduzida 50%",
+                franquia: "Franquia: R$ 3.280,00",
+                parcelas: "à vista R$ 4.871,10",
+                parcelasOpcoes: ["à vista R$ 4.871,10", "2x sem juros de R$ 2.435,55"],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(res.ok()).toBeTruthy();
+    await marcarCalculoVistoE2E(fixture.cotacaoId);
+    await loginAs(page, fixture.email, fixture.senha);
+    await expect(page).not.toHaveURL(/\/auth/, { timeout: 15_000 });
+    await page.goto(`/venda/novo-lead?id=${fixture.cotacaoId}&step=5`);
+    // A Suhai fica por último: a ordenação usa a 1ª faixa, que veio sem preço.
+    const botoes = page.getByTitle("Imprimir só esta proposta");
+    await expect(botoes).toHaveCount(2, { timeout: 15_000 });
+    await botoes.last().click();
+  });
+
+  test.afterEach(async () => {
+    if (fixture) await limparCotacaoQuiverFixture(fixture);
+  });
+
+  test("abre na normal; a reduzida e 'Todas' mudam o card e o documento", async ({ page }) => {
+    await page.getByText("Configurar impressão", { exact: true }).click();
+    const grupo = page.getByRole("group", { name: /^Franquia de Suhai/i });
+    const normal = grupo.getByRole("button", { name: "Normal 100% · R$ 6.560,00" });
+    const reduzida = grupo.getByRole("button", { name: "Reduzida 50% · R$ 3.280,00" });
+    await expect(grupo.getByRole("button")).toHaveCount(3); // sem a faixa vazia
+    await expect(normal).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".pr-card .pr-preco")).toHaveText("R$ 4.528,54");
+
+    await reduzida.click();
+    await expect(normal).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".pr-card.on .pr-preco")).toHaveText("R$ 4.871,10");
+    await page.getByRole("button", { name: "Confirmar" }).click();
+    const doc = page.locator(".pv-doc");
+    await expect(doc).toContainText("R$ 4.871,10");
+    await expect(doc).not.toContainText("4.528,54");
+
+    await page.locator(".modal-print").getByRole("button", { name: "Voltar" }).click();
+    await expect(reduzida).toHaveAttribute("aria-pressed", "true"); // a escolha é mantida
+    await grupo.getByRole("button", { name: "Todas" }).click();
+    await page.getByRole("button", { name: "Confirmar" }).click();
+    await expect(doc).toContainText("R$ 4.871,10");
+    await expect(doc).toContainText("R$ 4.528,54");
+  });
+
+  test("impressão expressa sai só com a normal", async ({ page }) => {
+    await page.getByText("Impressão expressa", { exact: true }).click();
+    const doc = page.locator(".pv-doc");
+    await expect(doc).toContainText("R$ 4.528,54");
+    await expect(doc).not.toContainText("4.871,10");
+  });
+});

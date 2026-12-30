@@ -34,3 +34,20 @@ describe("imprimirCotacaoConfigSchema — limite de seguradoras", () => {
     ).toBe(false);
   });
 });
+
+describe("imprimirCotacaoConfigSchema — franquia por proposta", () => {
+  const com = (franquiaPorSeguradora: unknown) =>
+    imprimirCotacaoConfigSchema.safeParse({
+      ...base,
+      seguradorasSelecionadas: ["a"],
+      franquiaPorSeguradora,
+    }).success;
+
+  test("aceita ausente, índice e 'todas'; recusa o resto", () => {
+    expect(com(undefined)).toBe(true);
+    expect(com({ a: 0, b: "todas" })).toBe(true);
+    expect(com({ a: -1 })).toBe(false);
+    expect(com({ a: 1.5 })).toBe(false);
+    expect(com({ a: "normal" })).toBe(false);
+  });
+});

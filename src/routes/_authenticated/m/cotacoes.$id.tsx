@@ -15,6 +15,7 @@ import { useSeguradorasDoCalculo } from "@/hooks/useSeguradorasDoCalculo";
 import { supabase } from "@/integrations/supabase/client";
 import { linkWhatsapp, montarMensagemWhatsappComResumo } from "@/lib/cotacao-envio";
 import { estadoCalculoMobile } from "@/lib/cotacao-estado-mobile";
+import { faixaPadrao } from "@/lib/franquia-impressao";
 
 export const Route = createFileRoute("/_authenticated/m/cotacoes/$id")({
   component: DetalheMobile,
@@ -158,18 +159,20 @@ function DetalheMobile() {
         <MobileEstado>Nenhum prêmio retornado.</MobileEstado>
       )}
       {estado === "pronta" &&
-        ofertas.map((o) => (
-          <div key={o.id} className="m-card">
-            <div className="m-card-top">
-              <span>{o.seguradora}</span>
-              <strong>{o.precoLabel ?? "—"}</strong>
+        ofertas.map((o) => {
+          // Mesma franquia do preço (`precoLabel`): a padrão nem sempre é a primeira.
+          const parcela = o.opcoes[faixaPadrao(o.opcoes)]?.parcelasOpcoes?.[0];
+          return (
+            <div key={o.id} className="m-card">
+              <div className="m-card-top">
+                <span>{o.seguradora}</span>
+                <strong>{o.precoLabel ?? "—"}</strong>
+              </div>
+              {o.planoNome && <div className="m-card-sub">{o.planoNome}</div>}
+              {parcela && <div className="m-card-sub">{parcela}</div>}
             </div>
-            {o.planoNome && <div className="m-card-sub">{o.planoNome}</div>}
-            {o.opcoes[0]?.parcelasOpcoes?.[0] && (
-              <div className="m-card-sub">{o.opcoes[0].parcelasOpcoes[0]}</div>
-            )}
-          </div>
-        ))}
+          );
+        })}
 
       {podeEnviar && (
         <a

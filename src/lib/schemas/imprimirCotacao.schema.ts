@@ -19,6 +19,10 @@ export const imprimirCotacaoConfigSchema = z.object({
       `Escolha no máximo ${IMPRIMIR_COTACAO_MAX_SEGURADORAS} seguradoras`,
     ),
   parcelas: z.array(z.number().int().min(1).max(12)).min(1, "Escolha ao menos uma parcela"),
+  /** Franquia de cada proposta (`id`): índice da faixa ou todas. Ausente = padrão. */
+  franquiaPorSeguradora: z
+    .record(z.string(), z.union([z.number().int().min(0), z.literal("todas")]))
+    .optional(),
   economia: z.boolean(),
   colunado: z.boolean(),
   /** Documento interno com o % da corretora — nunca vai a cliente. */

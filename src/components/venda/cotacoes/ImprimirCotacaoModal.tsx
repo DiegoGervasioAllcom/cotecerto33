@@ -13,6 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { SeguradoraBadge } from "@/components/venda/novo-lead/SeguradoraBadge";
 import { gerarPdfCotacao, montarDocHtml } from "@/lib/cotacao-envio";
+import { escolhaEfetiva, faixaPadrao, precoAvista, precoFaixa } from "@/lib/franquia-impressao";
 import type { DocDados } from "@/lib/print";
 import {
   IMPRIMIR_COTACAO_MAX_SEGURADORAS,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/schemas/imprimirCotacao.schema";
 
 import { ComissaoImpressaoBloco } from "./ComissaoImpressaoBloco";
+import { FranquiasImpressao } from "./FranquiasImpressao";
 import { ImprimirEnvioLateral } from "./ImprimirEnvioLateral";
 import { useComissaoImpressao } from "./useComissaoImpressao";
 
@@ -35,6 +37,7 @@ function configPadrao(dados: DocDados): ImprimirCotacaoConfig {
       .slice(0, IMPRIMIR_COTACAO_MAX_SEGURADORAS)
       .map((s) => s.id),
     parcelas: IMPRIMIR_COTACAO_PARCELAS_PADRAO,
+    franquiaPorSeguradora: {},
     economia: false,
     colunado: false,
     comComissao: false,
@@ -299,6 +302,16 @@ export function ImprimirCotacaoModal({
                   s.planoNome && s.planoNome.toLowerCase() !== marca.toLowerCase()
                     ? s.planoNome
                     : null;
+                // Preço da franquia que vai sair ("todas" mostra o da padrão, que é
+                // também a do `precoLabel`).
+                const padrao = faixaPadrao(s.opcoes);
+                const escolha = escolhaEfetiva(s.opcoes, config.franquiaPorSeguradora?.[s.id]);
+                const indice = escolha === "todas" ? padrao : escolha;
+                const faixa = s.opcoes[indice];
+                const preco =
+                  (faixa && precoAvista(faixa)) ||
+                  (indice === padrao && s.precoLabel) ||
+                  (faixa && precoFaixa(faixa));
                 return (
                   <div
                     key={s.id}
@@ -322,7 +335,7 @@ export function ImprimirCotacaoModal({
                         {plano}
                       </div>
                     )}
-                    <div className="pr-preco">{s.precoLabel || "—"}</div>
+                    <div className="pr-preco">{preco || "—"}</div>
                     <span className="pr-check">
                       {on && (
                         <svg width={12} height={12}>
@@ -339,6 +352,19 @@ export function ImprimirCotacaoModal({
                 {formState.errors.seguradorasSelecionadas.message}
               </div>
             )}
+
+            <FranquiasImpressao
+              propostas={dadosRef.seguradoras.filter((s) =>
+                config.seguradorasSelecionadas.includes(s.id),
+              )}
+              escolhas={config.franquiaPorSeguradora ?? {}}
+              onEscolher={(id, escolha) =>
+                setValue("franquiaPorSeguradora", {
+                  ...config.franquiaPorSeguradora,
+                  [id]: escolha,
+                })
+              }
+            />
 
             <div className="acc-sec-t">Parcelas no documento</div>
             <div className="pr-chips">
