@@ -3,7 +3,7 @@
 // "(todas)". Uma linha por seguradora do Passo 2; o ajuste é gravado ao
 // alterar (debounce curto) e só vale ao recalcular aquela seguradora.
 import { comissaoEditavel, nomeCanonicoSeguradora } from "@/lib/seguradora-canonica";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTutorialPreview } from "@/components/tutorial/tutorial-preview-context";
 import { SeguradoraBadge } from "@/components/venda/novo-lead/SeguradoraBadge";
 import {
@@ -43,6 +43,7 @@ function Linha({
   guardado,
   desabilitado,
   aba,
+  onErro,
 }: {
   seguradora: string;
   cotacaoId: string | null;
@@ -50,6 +51,8 @@ function Linha({
   guardado?: AjusteGuardado;
   desabilitado: boolean;
   aba: AbaPersonalizacao;
+  /** Erro atual da linha (`null` = sem erro), para o bloco avisar recolhido. */
+  onErro: (seguradora: string, msg: string | null) => void;
 }) {
   const salvar = useSalvarAjusteSeguradora(cotacaoId);
   const [edicoes, setEdicoes] = useState<Partial<Record<Campo, string>>>({});
@@ -78,6 +81,9 @@ function Linha({
     },
     [],
   );
+
+  const erro = status?.tipo === "erro" ? status.msg : null;
+  useEffect(() => onErro(seguradora, erro), [onErro, seguradora, erro]);
 
   async function gravar() {
     const atual = ultimo.current;
@@ -176,8 +182,19 @@ function Linha({
 }
 
 export function PersonalizarPorSeguradora({ cotacaoId, seguradoras, global }: Props) {
-  const [aba, setAba] = useState<AbaPersonalizacao>("cob");
+  // Começa recolhido: clicar numa aba abre; clicar na aba aberta fecha.
+  const [aba, setAba] = useState<AbaPersonalizacao | null>(null);
+  const [erros, setErros] = useState<Record<string, string | null>>({});
+  const registrarErro = useCallback(
+    (seguradora: string, msg: string | null) =>
+      setErros((atual) =>
+        (atual[seguradora] ?? null) === msg ? atual : { ...atual, [seguradora]: msg },
+      ),
+    [],
+  );
   const tutorial = useTutorialPreview();
+  // O tutorial explica os campos, então lá o bloco fica sempre aberto.
+  const abaAberta = aba ?? (tutorial ? "cob" : null);
   const ajustes = useAjustesSeguradora(tutorial ? null : cotacaoId);
   // Sem cotação (ou no preview do tutorial) o bloco é só ilustrativo: nunca chama o RPC.
   const desabilitado = !cotacaoId || !!tutorial;
@@ -193,8 +210,28 @@ export function PersonalizarPorSeguradora({ cotacaoId, seguradoras, global }: Pr
         <span className="lbl-soft">cada seguradora tem planos e regras próprias</span>
       </div>
       <div className="seg-perso">
-        <AbasPersonalizacao ativa={aba} onChange={setAba} />
-        <div style={{ marginTop: 12 }}>
+        <AbasPersonalizacao
+          ativa={abaAberta}
+          onChange={(nova) => setAba((atual) => (atual === nova ? null : nova))}
+        />
+        {/* Recolhido, o erro da linha não aparece: avisa aqui. */}
+        {abaAberta === null &&
+          lista.map(
+            (s) =>
+              erros[s] && (
+                <div
+                  key={s}
+                  className="muted small"
+                  role="alert"
+                  style={{ marginTop: 10, color: "var(--alert)" }}
+                >
+                  <strong>{s}:</strong> {erros[s]}
+                </div>
+              ),
+          )}
+        {/* Recolhido via `hidden` (não desmonta): o debounce de uma edição
+            pendente segue e grava mesmo se o usuário fechar logo depois. */}
+        <div style={{ marginTop: 12 }} hidden={abaAberta === null}>
           {lista.length === 0 && (
             <div className="muted small">Selecione seguradoras no passo Seguro.</div>
           )}
@@ -206,11 +243,12 @@ export function PersonalizarPorSeguradora({ cotacaoId, seguradoras, global }: Pr
               global={global}
               guardado={ajustes[nomeCanonicoSeguradora(s)]}
               desabilitado={desabilitado}
-              aba={aba}
+              aba={abaAberta ?? "cob"}
+              onErro={registrarErro}
             />
           ))}
         </div>
-        <div className="muted small" style={{ marginTop: 10 }}>
+        <div className="muted small" style={{ marginTop: 10 }} hidden={abaAberta === null}>
           <svg width="13" height="13">
             <use href="#i-info" />
           </svg>{" "}

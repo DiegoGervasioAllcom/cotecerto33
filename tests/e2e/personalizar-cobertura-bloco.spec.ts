@@ -24,6 +24,11 @@ test.describe("Personalizar por seguradora — passo Coberturas (V12.3.7)", () =
     fixture = undefined;
   });
 
+  /** O bloco começa recolhido: abre a aba "+ Coberturas". */
+  async function abrirCoberturas(page: Page) {
+    await page.locator(".seg-perso").getByRole("button", { name: "+ Coberturas" }).click();
+  }
+
   async function abrir(page: Page) {
     fixture = await criarCotacaoQuiverFixture();
     await definirSeguradorasSelE2E(fixture.cotacaoId, ["Mapfre", "Porto"]);
@@ -31,7 +36,23 @@ test.describe("Personalizar por seguradora — passo Coberturas (V12.3.7)", () =
     await expect(page).not.toHaveURL(/\/auth/, { timeout: 15_000 });
     await page.goto(`/venda/novo-lead?id=${fixture.cotacaoId}&step=4`);
     await expect(page.getByText("Personalizar por seguradora")).toBeVisible({ timeout: 15_000 });
+    await abrirCoberturas(page);
   }
+
+  test("começa recolhido e abre/fecha ao clicar na aba", async ({ page }) => {
+    await abrir(page); // já clicou em "+ Coberturas"
+    const aba = page.locator(".seg-perso").getByRole("button", { name: "+ Coberturas" });
+    await expect(aba).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("seg-row-Mapfre")).toBeVisible();
+    await aba.click();
+    await expect(aba).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByTestId("seg-row-Mapfre")).toBeHidden();
+    await page.reload();
+    // Espera a linha existir: sem isso, "oculta" passaria antes de o rascunho carregar.
+    await expect(page.getByTestId("seg-row-Mapfre")).toBeAttached({ timeout: 15_000 });
+    await expect(aba).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByTestId("seg-row-Mapfre")).toBeHidden();
+  });
 
   test("uma linha por seguradora, abas Assistências/Descontos em breve, grava só o que difere e recarrega", async ({
     page,
@@ -64,6 +85,8 @@ test.describe("Personalizar por seguradora — passo Coberturas (V12.3.7)", () =
     });
 
     await page.reload();
+    await expect(page.getByText("Personalizar por seguradora")).toBeVisible({ timeout: 15_000 });
+    await abrirCoberturas(page);
     await expect(page.getByTestId("seg-row-Porto")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("seg-row-Porto").getByLabel("1ª opção de franquia")).toHaveValue(
       "Reduzida 25%",
@@ -81,6 +104,36 @@ test.describe("Personalizar por seguradora — passo Coberturas (V12.3.7)", () =
       timeout: 10_000,
     });
     expect(await lerAjustesSeguradoraE2E(fixture?.cotacaoId ?? "")).toHaveLength(0);
+  });
+
+  test("erro ao gravar com o bloco já recolhido aparece fora dele, com a seguradora", async ({
+    page,
+  }) => {
+    await abrir(page);
+    await virarPropostaE2E(fixture?.cotacaoId ?? "");
+    await page.getByTestId("seg-row-Mapfre").getByLabel("Carro reserva").selectOption({ index: 1 });
+    await abrirCoberturas(page); // clicar na aba aberta recolhe, antes do fim do debounce
+    await expect(page.getByTestId("seg-row-Mapfre")).toBeHidden();
+    const alerta = page.locator(".seg-perso").getByRole("alert");
+    await expect(alerta).toHaveText(/Mapfre:.*já virou proposta/, { timeout: 10_000 });
+
+    // Reaberto, o erro volta para a linha, sem duplicar.
+    await abrirCoberturas(page);
+    await expect(alerta).toHaveCount(1);
+    await expect(page.getByTestId("seg-row-Mapfre").getByRole("alert")).toBeVisible();
+  });
+
+  test("edição válida seguida de recolher é gravada, sem aviso", async ({ page }) => {
+    await abrir(page);
+    await page
+      .getByTestId("seg-row-Porto")
+      .getByLabel("1ª opção de franquia")
+      .selectOption("Reduzida 25%");
+    await abrirCoberturas(page); // recolhe
+    await expect
+      .poll(async () => (await lerAjustesSeguradoraE2E(fixture?.cotacaoId ?? "")).length)
+      .toBe(1);
+    await expect(page.locator(".seg-perso").getByRole("alert")).toHaveCount(0);
   });
 
   const cardPorto = {
@@ -134,6 +187,7 @@ test.describe("Personalizar por seguradora — passo Coberturas (V12.3.7)", () =
     await expect(page).not.toHaveURL(/\/auth/, { timeout: 15_000 });
     await page.goto(`/venda/novo-lead?id=${fixture.cotacaoId}&step=4`);
     await expect(page.getByText("Personalizar por seguradora")).toBeVisible({ timeout: 15_000 });
+    await abrirCoberturas(page);
     await expect(page.getByTestId("seg-row-Porto").getByLabel("1ª opção de franquia")).toHaveValue(
       "Reduzida 25%",
     );
