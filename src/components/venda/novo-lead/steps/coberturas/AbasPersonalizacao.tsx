@@ -1,5 +1,6 @@
 // Abas da personalização por seguradora (V12.3.7) — as 4 do protótipo V12;
 // "Coberturas" e "Comissões" são funcionais, as outras aparecem desabilitadas.
+// `ativa = null` = nenhuma aba aberta (bloco recolhido).
 export type AbaPersonalizacao = "assist" | "cob" | "desc" | "com";
 
 const ABAS: readonly [AbaPersonalizacao, string][] = [
@@ -17,7 +18,7 @@ export function AbasPersonalizacao({
   onChange,
 }: {
   className?: string;
-  ativa?: AbaPersonalizacao;
+  ativa?: AbaPersonalizacao | null;
   onChange?: (aba: AbaPersonalizacao) => void;
 }) {
   return (
@@ -29,6 +30,7 @@ export function AbasPersonalizacao({
             key={id}
             type="button"
             className={id === ativa ? "on" : ""}
+            aria-pressed={id === ativa}
             disabled={!func}
             title={func ? undefined : "Em breve"}
             onClick={() => onChange?.(id)}

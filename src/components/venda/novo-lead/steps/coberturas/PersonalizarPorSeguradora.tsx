@@ -176,7 +176,8 @@ function Linha({
 }
 
 export function PersonalizarPorSeguradora({ cotacaoId, seguradoras, global }: Props) {
-  const [aba, setAba] = useState<AbaPersonalizacao>("cob");
+  // Começa recolhido: clicar numa aba abre; clicar na aba aberta fecha.
+  const [aba, setAba] = useState<AbaPersonalizacao | null>(null);
   const tutorial = useTutorialPreview();
   const ajustes = useAjustesSeguradora(tutorial ? null : cotacaoId);
   // Sem cotação (ou no preview do tutorial) o bloco é só ilustrativo: nunca chama o RPC.
@@ -193,8 +194,13 @@ export function PersonalizarPorSeguradora({ cotacaoId, seguradoras, global }: Pr
         <span className="lbl-soft">cada seguradora tem planos e regras próprias</span>
       </div>
       <div className="seg-perso">
-        <AbasPersonalizacao ativa={aba} onChange={setAba} />
-        <div style={{ marginTop: 12 }}>
+        <AbasPersonalizacao
+          ativa={aba}
+          onChange={(nova) => setAba((atual) => (atual === nova ? null : nova))}
+        />
+        {/* Recolhido via `hidden` (não desmonta): o debounce de uma edição
+            pendente segue e grava mesmo se o usuário fechar logo depois. */}
+        <div style={{ marginTop: 12 }} hidden={aba === null}>
           {lista.length === 0 && (
             <div className="muted small">Selecione seguradoras no passo Seguro.</div>
           )}
@@ -206,11 +212,11 @@ export function PersonalizarPorSeguradora({ cotacaoId, seguradoras, global }: Pr
               global={global}
               guardado={ajustes[nomeCanonicoSeguradora(s)]}
               desabilitado={desabilitado}
-              aba={aba}
+              aba={aba ?? "cob"}
             />
           ))}
         </div>
-        <div className="muted small" style={{ marginTop: 10 }}>
+        <div className="muted small" style={{ marginTop: 10 }} hidden={aba === null}>
           <svg width="13" height="13">
             <use href="#i-info" />
           </svg>{" "}
