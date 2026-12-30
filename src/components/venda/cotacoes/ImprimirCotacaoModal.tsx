@@ -302,7 +302,8 @@ export function ImprimirCotacaoModal({
                   s.planoNome && s.planoNome.toLowerCase() !== marca.toLowerCase()
                     ? s.planoNome
                     : null;
-                // Preço da franquia que vai sair ("todas" mostra o da padrão, que é
+                // Só identifica o card quando não há nome de produto. É o preço da
+                // franquia que vai sair ("todas" mostra o da padrão, que é
                 // também a do `precoLabel`).
                 const padrao = faixaPadrao(s.opcoes);
                 const escolha = escolhaEfetiva(s.opcoes, config.franquiaPorSeguradora?.[s.id]);
@@ -335,7 +336,7 @@ export function ImprimirCotacaoModal({
                         {plano}
                       </div>
                     )}
-                    <div className="pr-preco">{preco || "—"}</div>
+                    {!plano && <div className="pr-preco">{preco || "—"}</div>}
                     <span className="pr-check">
                       {on && (
                         <svg width={12} height={12}>
