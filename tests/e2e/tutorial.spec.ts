@@ -521,7 +521,7 @@ const CAP4_CALCULO: PassoEsperado[] = [
     target: ".cob-filtro",
   },
   {
-    title: "As cinco ferramentas de cada seguradora",
+    title: "As seis ferramentas de cada seguradora",
     progress: "5 / 9",
     route: /\/venda\/novo-lead$/,
     target: ".seg-acoes",

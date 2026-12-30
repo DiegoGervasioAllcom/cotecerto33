@@ -347,8 +347,8 @@ export const salesTutorialChapters = [
         page: "lead",
         target: ".seg-acoes",
         pos: "left",
-        title: "As cinco ferramentas de cada seguradora",
-        body: "<p>Toda seguradora do comparativo traz a mesma fileira de cinco botões — e eles agem <strong>só naquela cia</strong>, não no cálculo inteiro:</p><p><strong>Mensagens</strong> — o que ela respondeu sobre o risco.<br><strong>%</strong> — solicitar desconto adicional nesta seguradora.<br><strong>Prêmio (em breve)</strong> — pedir atendimento VIP para este cliente.<br><strong>Engrenagem</strong> — opções: análise do envio e personalizar coberturas.<br><strong>Recalcular</strong> — refazer o cálculo só desta cia.</p>",
+        title: "As seis ferramentas de cada seguradora",
+        body: "<p>Toda seguradora do comparativo traz a mesma fileira de seis botões — e eles agem <strong>só naquela cia</strong>, não no cálculo inteiro:</p><p><strong>Mensagens</strong> — o que ela respondeu sobre o risco.<br><strong>%</strong> — solicitar desconto adicional nesta seguradora.<br><strong>Prêmio (em breve)</strong> — pedir atendimento VIP para este cliente.<br><strong>Engrenagem</strong> — opções: análise do envio e personalizar coberturas.<br><strong>Recalcular</strong> — refazer o cálculo só desta cia.<br><strong>Impressora</strong> — imprimir só aquela proposta.</p>",
         tip: {
           label: '"Sem retorno" não é erro',
           text: "Seguradora pode recusar o perfil, estar fora do ar ou não operar naquela região. Quando aparece o aviso de sem retorno, vale ler o motivo: às vezes é um dado que você corrige e recota ali mesmo, pelo botão Recalcular.",

@@ -7,6 +7,9 @@
 // Engrenagem (opções), Recalcular. Mensagens (V12.4.5) só habilita quando o
 // card traz `mensagensRetorno`; Prêmio fica sempre desabilitado — Cliente VIP
 // é feature nova sem escopo fechado (decisão pendente nº 2 do plano V12, `PLANO_TASKS_V12.md`).
+//
+// Impressora (após o Recalcular): acréscimo pedido pelo usuário, fora do
+// protótipo — imprime só a proposta deste card.
 import { nomeCanonicoSeguradora } from "@/lib/seguradora-canonica";
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -34,6 +37,8 @@ type Props = {
   onRecalcular: () => Promise<void>;
   /** Coberturas do Passo 5 — valor inicial do "Personalizar coberturas". */
   coberturaGlobal: CoberturaGlobal;
+  /** Abre a impressão só com a proposta deste card. */
+  onImprimir: () => void;
 };
 
 export function SegAcoes({
@@ -44,6 +49,7 @@ export function SegAcoes({
   outrasSeguradoras,
   onRecalcular,
   coberturaGlobal,
+  onImprimir,
 }: Props) {
   const [menuAberto, setMenuAberto] = useState(false);
   const [analiseAberta, setAnaliseAberta] = useState(false);
@@ -65,6 +71,7 @@ export function SegAcoes({
       ? "Já existe um pedido de desconto em andamento para esta seguradora"
       : "Solicitar desconto adicional nesta seguradora";
   const descontoDisabled = !info.disponivel || info.emAndamento;
+  const semPreco = resultado.opcoes.length === 0;
 
   const n = outrasSeguradoras.length;
   const comAjuste = resumoConfirmacao ? ` com as coberturas ajustadas: ${resumoConfirmacao}` : "";
@@ -150,6 +157,18 @@ export function SegAcoes({
       >
         <svg width="15" height="15">
           <use href="#i-refresh" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="ic-btn"
+        title={semPreco ? "Sem preço para imprimir" : "Imprimir só esta proposta"}
+        aria-disabled={semPreco}
+        disabled={semPreco}
+        onClick={onImprimir}
+      >
+        <svg width="15" height="15">
+          <use href="#i-printer" />
         </svg>
       </button>
 

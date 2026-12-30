@@ -32,6 +32,7 @@ type Props = {
   onAbrirDesconto: (r: ResultadoCalculo) => void;
   onRecalcularSeguradora: (r: ResultadoCalculo) => Promise<void>;
   coberturaGlobal: CoberturaGlobal;
+  onImprimirProposta: (r: ResultadoCalculo) => void;
 };
 
 export function CalculoCardsGrid({
@@ -46,6 +47,7 @@ export function CalculoCardsGrid({
   onAbrirDesconto,
   onRecalcularSeguradora,
   coberturaGlobal,
+  onImprimirProposta,
 }: Props) {
   return (
     <div className="calc-grid">
@@ -154,6 +156,7 @@ export function CalculoCardsGrid({
                   .map((outro) => outro.seguradora)}
                 onRecalcular={() => onRecalcularSeguradora(r)}
                 coberturaGlobal={coberturaGlobal}
+                onImprimir={() => onImprimirProposta(r)}
               />
               <button
                 className="ic-btn ok"
