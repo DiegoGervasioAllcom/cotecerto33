@@ -34,6 +34,7 @@ import {
 } from "@/components/venda/cotacoes/ComparativoParcelamento";
 import { CalculoParcelamento } from "./CalculoParcelamento";
 import { SegAcoes } from "./SegAcoes";
+import { filtrarSemRetornoPorSeguradora } from "./filtro-seguradora";
 import { SeloPersonalizada } from "./SeloPersonalizada";
 import type { CoberturaGlobal } from "./PersonalizarSeguradoraModal";
 import type { EscolhaCard } from "./types";
@@ -45,6 +46,8 @@ type Props = {
   // "sem retorno" de verdade — uma oferta escondida pela faixa não pode virar
   // "sem retorno" (ela voltou, só está fora da faixa escolhida).
   todosResultados: ResultadoCalculo[];
+  /** Seguradoras escolhidas no filtro da barra (vazio = todas). */
+  seguradorasFiltro: readonly string[];
   // Contrato opcional do robô (V12.4.2): motivo real de quem não voltou preço.
   semRetorno: SemRetornoItem[];
   cotacaoId: string | null;
@@ -78,6 +81,7 @@ export function CalculoLista({
   f,
   resultados,
   todosResultados,
+  seguradorasFiltro,
   semRetorno,
   cotacaoId,
   erroGlobal,
@@ -100,8 +104,12 @@ export function CalculoLista({
   // a lista cheia, não a já filtrada por faixa de preço), nunca uma lista
   // fixa inventada como no protótipo (`SEG_SEM_RETORNO`).
   const semRetornoInteiro = useMemo(
-    () => seguradorasSemRetorno(semRetorno, todosResultados, f.seguradorasSel ?? []),
-    [semRetorno, f.seguradorasSel, todosResultados],
+    () =>
+      filtrarSemRetornoPorSeguradora(
+        seguradorasSemRetorno(semRetorno, todosResultados, f.seguradorasSel ?? []),
+        seguradorasFiltro,
+      ),
+    [semRetorno, f.seguradorasSel, todosResultados, seguradorasFiltro],
   );
 
   const colunas: Coluna[] = useMemo(
@@ -181,6 +189,8 @@ export function CalculoLista({
   );
 
   if (colunas.length === 0) {
+    // Tudo escondido pelos filtros: o aviso com "Limpar filtros" fica no `StepCalculo`.
+    if (todosResultados.length > 0) return null;
     return (
       <div className="calc-lista" data-tour="calc-lista">
         <div className="muted small" style={{ padding: 24, textAlign: "center" }}>
@@ -400,12 +410,10 @@ export function CalculoLista({
                 if (coluna.tipo === "sem-retorno")
                   return <td key={coluna.chave} colSpan={nFaixas} />;
                 const { resultado } = coluna;
-                const outrasSeguradoras = colunas
-                  .filter(
-                    (item): item is ColunaOferta =>
-                      item.tipo === "oferta" && item.resultado.cardId !== resultado.cardId,
-                  )
-                  .map((item) => item.resultado.seguradora);
+                // Lista cheia: o recálculo descarta também as ofertas escondidas pelos filtros.
+                const outrasSeguradoras = todosResultados
+                  .filter((outro) => outro.cardId !== resultado.cardId)
+                  .map((outro) => outro.seguradora);
                 return (
                   <td key={resultado.cardId} colSpan={nFaixas}>
                     <SegAcoes

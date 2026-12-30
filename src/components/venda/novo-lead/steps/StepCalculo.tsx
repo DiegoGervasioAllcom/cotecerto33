@@ -31,6 +31,11 @@ import { CalculoContexto } from "./calculo/CalculoContexto";
 import { CalculoFiltroSecao } from "./calculo/CalculoFiltroSecao";
 import { RecalculoGeralAvisoModal } from "./calculo/RecalculoGeralAvisoModal";
 import { CalculoToolbar, type CalcView } from "./calculo/CalculoToolbar";
+import {
+  filtrarPorSeguradora,
+  opcoesSeguradora,
+  type OpcaoSeguradora,
+} from "./calculo/filtro-seguradora";
 import { CalculoLista } from "./calculo/CalculoLista";
 import { CalculoCardsGrid } from "./calculo/CalculoCardsGrid";
 import type { EscolhaCard } from "./calculo/types";
@@ -123,6 +128,7 @@ export function StepCalculo({
   const [calcOrdem, setCalcOrdem] = useState<OrdemCalculo>("menor");
   const [calcFaixa, setCalcFaixa] = useState<FaixaPrecoCalculo>("");
   const [calcSecao, setCalcSecao] = useState("");
+  const [calcSeguradoras, setCalcSeguradoras] = useState<string[]>([]);
   const imprimir = useImprimirCotacaoModal();
   // Mesmo dado de `CalculoContexto` (react-query dedupe por `queryKey`) — o
   // documento impresso precisa do número real da cotação, não de um pedaço
@@ -130,7 +136,8 @@ export function StepCalculo({
   const { numero: cotacaoNumero, criadoEm: cotacaoCriadoEm } = useNumeroCotacao(cotacaoId);
   const numeroImpressaoFormatado = formatarNumeroCotacao(cotacaoNumero, cotacaoCriadoEm);
 
-  const resultadosExibidos = useMemo(
+  // Seção + faixa de preço; o filtro de seguradora entra por cima e conta as ofertas daqui.
+  const resultadosSemFiltroSeguradora = useMemo(
     () =>
       filtrarPorSecao(
         filtrarPorFaixaDePreco(ordenarPorEscolha(resultados, calcOrdem), calcFaixa),
@@ -139,6 +146,25 @@ export function StepCalculo({
     [resultados, calcOrdem, calcFaixa, calcSecao],
   );
   const secoes = useMemo(() => secoesDisponiveis(resultados), [resultados]);
+  const seguradoras: OpcaoSeguradora[] = useMemo(
+    () => opcoesSeguradora(resultados, resultadosSemFiltroSeguradora),
+    [resultados, resultadosSemFiltroSeguradora],
+  );
+  // Seguradora escolhida que não voltou num recálculo deixa de filtrar.
+  const seguradorasFiltro = useMemo(
+    () => calcSeguradoras.filter((nome) => seguradoras.some((s) => s.nome === nome)),
+    [calcSeguradoras, seguradoras],
+  );
+  const resultadosExibidos = useMemo(
+    () => filtrarPorSeguradora(resultadosSemFiltroSeguradora, seguradorasFiltro),
+    [resultadosSemFiltroSeguradora, seguradorasFiltro],
+  );
+
+  function limparFiltros() {
+    setCalcFaixa("");
+    setCalcSecao("");
+    setCalcSeguradoras([]);
+  }
 
   function escolhaDoCard(r: ResultadoCalculo): EscolhaCard {
     const primeiroGrupo = escolherGrupoPadrao(r.seguradora, gruposOpcoesResultado(r));
@@ -325,6 +351,9 @@ export function StepCalculo({
             onSetOrdem={setCalcOrdem}
             faixa={calcFaixa}
             onSetFaixa={setCalcFaixa}
+            seguradoras={seguradoras}
+            seguradorasFiltro={seguradorasFiltro}
+            onSetSeguradorasFiltro={setCalcSeguradoras}
             podeImprimir={resultados.length > 0}
             onImprimir={() => abrirImpressao(ordenarResultados(resultados))}
             podeRecalcular={podeCalcular}
@@ -335,11 +364,21 @@ export function StepCalculo({
             }
           />
 
+          {resultadosExibidos.length === 0 && (
+            <div role="status" className="muted small" style={{ padding: 24, textAlign: "center" }}>
+              Nenhuma oferta com esses filtros.{" "}
+              <button type="button" className="btn btn-ghost btn-sm" onClick={limparFiltros}>
+                Limpar filtros
+              </button>
+            </div>
+          )}
+
           {calcView === "lista" ? (
             <CalculoLista
               f={f}
               resultados={resultadosExibidos}
               todosResultados={resultados}
+              seguradorasFiltro={seguradorasFiltro}
               semRetorno={semRetorno}
               cotacaoId={cotacaoId}
               erroGlobal={erro}
@@ -358,6 +397,7 @@ export function StepCalculo({
             <CalculoCardsGrid
               resultados={resultadosExibidos}
               todosResultados={resultados}
+              seguradorasFiltro={seguradorasFiltro}
               semRetorno={semRetorno}
               cotacaoId={cotacaoId}
               escolhaDoCard={escolhaDoCard}

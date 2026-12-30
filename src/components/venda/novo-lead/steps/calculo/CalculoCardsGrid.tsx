@@ -14,6 +14,7 @@ import {
 } from "@/components/venda/cotacoes/quiver-resultado";
 import type { DescontoInfo } from "@/components/venda/cotacoes/useDescontoAdicional";
 import { SegAcoes } from "./SegAcoes";
+import { filtrarSemRetornoPorSeguradora } from "./filtro-seguradora";
 import { SeloPersonalizada } from "./SeloPersonalizada";
 import type { CoberturaGlobal } from "./PersonalizarSeguradoraModal";
 import type { EscolhaCard } from "./types";
@@ -23,6 +24,8 @@ type Props = {
   resultados: ResultadoCalculo[];
   // Lista completa (sem filtros) — só para decidir quem é "sem retorno" de verdade.
   todosResultados: ResultadoCalculo[];
+  /** Seguradoras escolhidas no filtro da barra (vazio = todas). */
+  seguradorasFiltro: readonly string[];
   semRetorno: SemRetornoItem[];
   cotacaoId: string | null;
   escolhaDoCard: (r: ResultadoCalculo) => EscolhaCard;
@@ -38,6 +41,7 @@ type Props = {
 export function CalculoCardsGrid({
   resultados,
   todosResultados,
+  seguradorasFiltro,
   semRetorno,
   cotacaoId,
   escolhaDoCard,
@@ -151,7 +155,7 @@ export function CalculoCardsGrid({
                 cotacaoId={cotacaoId}
                 info={infoDescontoFor(r)}
                 onAbrirDesconto={() => onAbrirDesconto(r)}
-                outrasSeguradoras={resultados
+                outrasSeguradoras={todosResultados
                   .filter((outro) => outro.cardId !== r.cardId)
                   .map((outro) => outro.seguradora)}
                 onRecalcular={() => onRecalcularSeguradora(r)}
@@ -176,7 +180,10 @@ export function CalculoCardsGrid({
           </div>
         );
       })}
-      {seguradorasSemRetorno(semRetorno, todosResultados).map((item) => (
+      {filtrarSemRetornoPorSeguradora(
+        seguradorasSemRetorno(semRetorno, todosResultados),
+        seguradorasFiltro,
+      ).map((item) => (
         <CardSeguradoraSemRetorno key={item.chave} item={item} />
       ))}
     </div>

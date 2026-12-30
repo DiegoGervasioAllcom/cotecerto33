@@ -368,7 +368,7 @@ export const salesTutorialChapters = [
         target: ".calc-toolset",
         pos: "bottom",
         title: "Lista ou cards",
-        body: "<p>A <strong>lista</strong> é para comparar; os <strong>cards</strong> são para fechar, com o preço grande e o parcelamento em destaque. Passe o mouse sobre um parcelamento e aparece o botão <strong>Contratar</strong>.</p><p>Ao lado ficam os dois filtros da barra: <strong>faixa de preço</strong> e <strong>ordenação</strong> — menor preço, maior preço ou a ordem em que as cias responderam.</p>",
+        body: "<p>A <strong>lista</strong> é para comparar; os <strong>cards</strong> são para fechar, com o preço grande e o parcelamento em destaque. Passe o mouse sobre um parcelamento e aparece o botão <strong>Contratar</strong>.</p><p>Ao lado ficam os controles da barra: <strong>seguradora</strong> (marque uma ou várias), <strong>faixa de preço</strong> e <strong>ordenação</strong> — menor preço, maior preço ou a ordem em que as cias responderam.</p>",
         prepare: "lead-calculo-lista",
       },
       {

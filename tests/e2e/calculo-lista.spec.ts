@@ -187,6 +187,40 @@ test.describe("Cálculo — lista comparativa como visão padrão (V12.3.5)", ()
     await expect.poll(() => ordemColunas(page)).toEqual([SEGURADORA_ALFA, SEGURADORA_BETA]);
   });
 
+  test("filtro de seguradora combina com a faixa de preço e avisa quando nada sobra", async ({
+    page,
+  }) => {
+    await abrirCalculoComListaCarregada(page);
+    const botao = page.getByRole("button", { name: /Filtrar por seguradora/ });
+
+    // Só a Alfa: a Beta e a coluna "sem retorno" das demais saem da tela.
+    await botao.click();
+    await page.getByRole("checkbox", { name: SEGURADORA_ALFA }).check();
+    await page.keyboard.press("Escape");
+    await expect.poll(() => ordemColunas(page)).toEqual([SEGURADORA_ALFA]);
+    await expect(page.locator(".calc-table thead th")).toHaveCount(2);
+
+    // O aviso do recálculo único continua contando a oferta escondida pelo filtro.
+    await page
+      .getByTitle(/Recalcular só/)
+      .first()
+      .click();
+    await expect(page.getByText(/descarta as ofertas das outras 1 seguradora/)).toBeVisible();
+    await page.getByRole("button", { name: "Cancelar" }).click();
+
+    // Faixa em que só a Beta cabe: nada sobra; a contagem da Alfa vai a zero.
+    await page.getByLabel("Faixa de preço").selectOption("4000a5000");
+    await expect(page.getByText("Nenhuma oferta com esses filtros.")).toBeVisible();
+    await page.getByRole("button", { name: "Limpar filtros" }).click();
+    await expect.poll(() => ordemColunas(page)).toEqual([SEGURADORA_ALFA, SEGURADORA_BETA]);
+
+    // Com a faixa ativa e sem seleção, a Alfa não pode ser marcada.
+    await page.getByLabel("Faixa de preço").selectOption("4000a5000");
+    await botao.click();
+    await expect(page.getByRole("checkbox", { name: SEGURADORA_ALFA })).toBeDisabled();
+    await expect(page.getByRole("checkbox", { name: SEGURADORA_BETA })).toBeEnabled();
+  });
+
   test("seguradora selecionada sem retorno aparece com a coluna e a mensagem 'Sem retorno'", async ({
     page,
   }) => {

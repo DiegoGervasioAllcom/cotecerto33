@@ -36,6 +36,11 @@ function chaveMarca(nome: string): string | null {
   return Object.keys(SEG_MARCAS).find((k) => semAcentoMinusculo(k) === chave) ?? null;
 }
 
+/** Nome padronizado da marca ("tokio marine" → "Tokio"); desconhecida fica como veio. */
+export function nomeMarca(nome: string): string {
+  return chaveMarca(nome) ?? nome;
+}
+
 export function marcaSeguradora(nome: string): { cor: string; wm: string; sub: string } | null {
   const k = chaveMarca(nome);
   return k ? SEG_MARCAS[k] : null;
