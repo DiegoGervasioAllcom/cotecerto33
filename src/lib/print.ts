@@ -1,5 +1,11 @@
 // Open a popup window with printable HTML and trigger print.
 // Used to produce real printable layouts instead of capturing the on-screen UI.
+import {
+  faixasEscolhidas,
+  textoParcela,
+  tipoExibicao,
+  type EscolhaFranquia,
+} from "@/lib/franquia-impressao";
 import logoSupper from "@/assets/logo-supper-doc.png?inline";
 import { SEG_MARCAS } from "@/lib/seguradora-marcas";
 
@@ -188,6 +194,8 @@ export type DocConfigImpressao = {
   parcelas: number[];
   economia: boolean;
   colunado: boolean;
+  /** Franquia que sai por proposta (`id`); sem escolha, sai a padrão (normal). */
+  franquiaPorSeguradora?: Record<string, EscolhaFranquia>;
 };
 
 /** Opções do documento interno (fatia B). Só com `interno === true` E
@@ -334,12 +342,6 @@ function detalhadaHtml(d: DocDados): string {
   `;
 }
 
-function parcelaValor(op: DocOpcaoOferta, parcela: number): string | null {
-  if (parcela === 1) return op.avista ?? null;
-  const achado = (op.parcelasOpcoes ?? []).find((texto) => texto.trim().startsWith(`${parcela}x`));
-  return achado ?? null;
-}
-
 /** Monta o HTML do documento comparativo. Sem `opcoes` (ou sem % de
  * comissão) é o PDF do cliente: sem comissão e sem "Controle interno". Com
  * `interno` + `pctComissao` é o documento interno. Usado tanto na pré-visualização (dentro do modal,
@@ -350,9 +352,12 @@ export function buildCotacaoDoc(
   opcoes?: DocOpcoesInterno,
 ): string {
   const interno = docEhInterno(opcoes);
-  const selecionadas = dados.seguradoras.filter((s) =>
-    config.seguradorasSelecionadas.includes(s.id),
-  );
+  const selecionadas = dados.seguradoras
+    .filter((s) => config.seguradorasSelecionadas.includes(s.id))
+    .map((s) => ({
+      ...s,
+      opcoes: faixasEscolhidas(s.opcoes, config.franquiaPorSeguradora?.[s.id]),
+    }));
   const hoje = new Date();
   const validade = new Date(hoje);
   validade.setDate(validade.getDate() + 5);
@@ -420,11 +425,13 @@ export function buildCotacaoDoc(
     const cols = col((s) => {
       const op = s.opcoes[i];
       if (!op) return "—";
+      const tipo = tipoExibicao(op);
       return `${escapeHtml(op.franquia || "—")}${
-        op.tipo ? `<div class="doc-obs">${escapeHtml(op.tipo)}</div>` : ""
+        tipo ? `<div class="doc-obs">${escapeHtml(tipo)}</div>` : ""
       }`;
     });
-    return `<tr><td class="doc-k">${i + 1}ª opção de franquia</td>${cols}</tr>`;
+    const rotulo = maxOpcoes > 1 ? `${i + 1}ª opção de franquia` : "Franquia";
+    return `<tr><td class="doc-k">${rotulo}</td>${cols}</tr>`;
   }).join("");
 
   const temNumeroCia = selecionadas.some((s) => s.opcoes.some((o) => o.numeroOrcamentoCia));
@@ -440,7 +447,7 @@ export function buildCotacaoDoc(
       .map((n) => {
         const cols = col((s) => {
           const op = s.opcoes[i];
-          return op ? parcelaCelula(parcelaValor(op, n), n) : "—";
+          return op ? parcelaCelula(textoParcela(op, n), n) : "—";
         });
         const rotulo = (n === 1 ? "À vista" : `${n} parcelas`) + sufixoOpcao(i);
         return `<tr${n === 1 ? ' class="doc-vista"' : ""}><td class="doc-k">${rotulo}</td>${cols}</tr>`;

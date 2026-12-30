@@ -22,6 +22,7 @@ export function configParaDoc(config: ImprimirCotacaoConfig): DocConfigImpressao
     parcelas: config.parcelas,
     economia: config.economia,
     colunado: config.colunado,
+    franquiaPorSeguradora: config.franquiaPorSeguradora,
   };
 }
 

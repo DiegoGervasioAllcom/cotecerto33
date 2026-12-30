@@ -3,6 +3,7 @@
 // "Em negociação" e as de "Em finalização") no `DocDados`/`DocSeguradoraOferta`
 // normalizados que `buildCotacaoDoc` (src/lib/print.ts) consome — usado pelos
 // pontos de entrada do modal "Imprimir cotação" (Frente 3 V12 · 7a).
+import { faixaPadrao, precoAvista } from "@/lib/franquia-impressao";
 import { fmtBRL, type DocDados, type DocSeguradoraOferta } from "@/lib/print";
 import { marcaExibicaoCard } from "@/lib/seguradora-marcas";
 import type { ResultadoCalculo } from "./quiver-resultado";
@@ -19,21 +20,24 @@ export function nomeDoPlano(r: Pick<ResultadoCalculo, "produto" | "nome">): stri
 
 /** Um `ResultadoCalculo` do Quiver (card por seguradora) → oferta do doc. */
 export function ofertaDoResultado(r: ResultadoCalculo): DocSeguradoraOferta {
+  const opcoes = r.opcoes.map((o) => ({
+    tipo: o.tipo,
+    franquia: o.franquia,
+    avista: o.avista,
+    // `parcelas` é a variante visível no portal; às vezes é a única que veio.
+    parcelasOpcoes: [...(o.parcelasOpcoes ?? []), ...(o.parcelas ? [o.parcelas] : [])],
+    numeroOrcamentoCia: o.numeroOrcamentoCia,
+  }));
+  const padrao = opcoes[faixaPadrao(opcoes)];
   return {
     id: r.cardId,
     seguradora: r.seguradora,
     marca: marcaExibicaoCard(r),
     planoNome: nomeDoPlano(r),
-    precoLabel: r.opcoes[0]?.avista ?? null,
+    precoLabel: padrao ? precoAvista(padrao) : null,
     coberturasBasicas: r.coberturasBasicas,
     coberturasAdicionais: r.coberturasAdicionais,
-    opcoes: r.opcoes.map((o) => ({
-      tipo: o.tipo,
-      franquia: o.franquia,
-      avista: o.avista,
-      parcelasOpcoes: o.parcelasOpcoes,
-      numeroOrcamentoCia: o.numeroOrcamentoCia,
-    })),
+    opcoes,
   };
 }
 

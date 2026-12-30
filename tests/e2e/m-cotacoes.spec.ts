@@ -3,8 +3,12 @@
 import { devices, expect, test } from "@playwright/test";
 import { loginAs } from "./helpers";
 import {
+  criarCotacaoQuiverFixture,
   criarVendedorComLeadEmCotacao,
+  limparCotacaoQuiverFixture,
   limparVendedorComLeadEmCotacao,
+  marcarCalculoVistoE2E,
+  QUIVER_WEBHOOK_HEADERS,
   type VendedorComLeadEmCotacao,
 } from "./provision";
 
@@ -90,4 +94,47 @@ test.describe("desktop não é redirecionado", () => {
       await limparVendedorComLeadEmCotacao(v);
     }
   });
+});
+
+test("mobile — preço e parcela da oferta são da mesma franquia (a normal), mesmo vindo depois", async ({
+  page,
+}) => {
+  const fixture = await criarCotacaoQuiverFixture();
+  try {
+    const res = await page.request.post("/api/webhooks/quiver", {
+      headers: QUIVER_WEBHOOK_HEADERS,
+      data: {
+        cotacaoId: fixture.cotacaoId,
+        temPremios: true,
+        cards: [
+          {
+            index: 0,
+            seguradora: "Azul",
+            opcoes: [
+              {
+                tipo: "reduzida 75%",
+                avista: "à vista R$ 5.714,44",
+                parcelasOpcoes: ["10x sem juros de R$ 601,52"],
+              },
+              {
+                tipo: "normal 100%",
+                avista: "à vista R$ 5.361,43",
+                parcelasOpcoes: ["10x sem juros de R$ 564,36"],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(res.ok()).toBeTruthy();
+    await marcarCalculoVistoE2E(fixture.cotacaoId);
+    await loginAs(page, fixture.email, fixture.senha);
+    await page.goto(`/m/cotacoes/${fixture.cotacaoId}`);
+    const oferta = page.locator(".m-card").filter({ hasText: "Azul" });
+    await expect(oferta).toContainText("R$ 5.361,43", { timeout: 15_000 });
+    await expect(oferta).toContainText("564,36");
+    await expect(oferta).not.toContainText("601,52");
+  } finally {
+    await limparCotacaoQuiverFixture(fixture);
+  }
 });
