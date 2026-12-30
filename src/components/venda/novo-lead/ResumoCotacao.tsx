@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Form } from "@/components/venda/novo-lead/types";
 import { FaltantesCalculoDialog } from "@/components/venda/novo-lead/FaltantesCalculoDialog";
+import { WhatsappResumo } from "@/components/venda/novo-lead/WhatsappResumo";
 
 type Props = {
   f: Form;
@@ -310,6 +311,7 @@ export function ResumoCotacao({
           </svg>
           {saveState === "saving" ? " Salvando…" : " Salvar rascunho"}
         </button>
+        <WhatsappResumo f={f} cotacaoId={cotacaoId} />
         <div className="muted small" style={{ marginTop: 6 }}>
           {saveState === "saving" && "Salvando…"}
           {saveState === "saved" &&
