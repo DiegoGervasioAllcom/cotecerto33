@@ -185,7 +185,7 @@ export type VendedorComTutorial = VendedorComLead & {
  * sem `arquivado`, sem `ultimo_atendimento_em`).
  */
 export async function criarVendedorComLead(
-  opts: { statusPipeline?: "novo" | "qualificado" } = {},
+  opts: { statusPipeline?: "novo" | "qualificado"; dados?: Record<string, string> } = {},
 ): Promise<VendedorComLead> {
   const senha = "Teste@123!";
   const email = `${uniq("vend-e2e")}@teste.local`;
@@ -232,7 +232,7 @@ export async function criarVendedorComLead(
       responsavel_id: userId,
       status_pipeline: opts.statusPipeline ?? "novo",
       distribuido_em: new Date().toISOString(),
-      dados: {
+      dados: opts.dados ?? {
         cliente: { cpf_cnpj: "12345678901", email: "cliente.e2e@teste.local" },
         veiculo: { marca_nome: "FIAT", modelo_nome: "UNO", ano_modelo: "2020" },
       },
