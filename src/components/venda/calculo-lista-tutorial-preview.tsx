@@ -44,6 +44,11 @@ function SegAcoesPreview() {
           <use href="#i-refresh" />
         </svg>
       </button>
+      <button type="button" className="ic-btn" title="Imprimir só esta proposta" disabled>
+        <svg width="15" height="15">
+          <use href="#i-printer" />
+        </svg>
+      </button>
     </div>
   );
 }

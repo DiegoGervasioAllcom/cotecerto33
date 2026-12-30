@@ -187,6 +187,11 @@ export function StepCalculo({
     });
   }
 
+  function abrirImpressao(lista: ResultadoCalculo[]) {
+    const numero = numeroImpressaoFormatado ? `#${numeroImpressaoFormatado}` : "—";
+    imprimir.abrir(docDadosDoForm(f, lista, numero, cotacaoId));
+  }
+
   function escolherOferta(r: ResultadoCalculo) {
     confirmarOferta(r, escolhaDoCard(r));
   }
@@ -321,16 +326,7 @@ export function StepCalculo({
             faixa={calcFaixa}
             onSetFaixa={setCalcFaixa}
             podeImprimir={resultados.length > 0}
-            onImprimir={() =>
-              imprimir.abrir(
-                docDadosDoForm(
-                  f,
-                  ordenarResultados(resultados),
-                  numeroImpressaoFormatado ? `#${numeroImpressaoFormatado}` : "—",
-                  cotacaoId,
-                ),
-              )
-            }
+            onImprimir={() => abrirImpressao(ordenarResultados(resultados))}
             podeRecalcular={podeCalcular}
             calculando={calculando}
             onRecalcular={onRecalcularBarra}
@@ -355,6 +351,7 @@ export function StepCalculo({
               onAbrirDesconto={onAbrirDesconto}
               onRecalcularSeguradora={(r) => onRecalcularSeguradora(r)}
               coberturaGlobal={coberturaGlobal}
+              onImprimirProposta={(r) => abrirImpressao([r])}
               fipeValor={parseValorBRL(fipeValor)}
             />
           ) : (
@@ -370,6 +367,7 @@ export function StepCalculo({
               onAbrirDesconto={onAbrirDesconto}
               onRecalcularSeguradora={(r) => onRecalcularSeguradora(r)}
               coberturaGlobal={coberturaGlobal}
+              onImprimirProposta={(r) => abrirImpressao([r])}
             />
           )}
         </>

@@ -59,6 +59,7 @@ type Props = {
   onAbrirDesconto: (r: ResultadoCalculo) => void;
   onRecalcularSeguradora: (r: ResultadoCalculo) => Promise<void>;
   coberturaGlobal: CoberturaGlobal;
+  onImprimirProposta: (r: ResultadoCalculo) => void;
   /** Valor FIPE do veículo (R$) para completar a Modalidade com o valor em reais. */
   fipeValor?: number | null;
 };
@@ -88,6 +89,7 @@ export function CalculoLista({
   onAbrirDesconto,
   onRecalcularSeguradora,
   coberturaGlobal,
+  onImprimirProposta,
   fipeValor,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -414,6 +416,7 @@ export function CalculoLista({
                       outrasSeguradoras={outrasSeguradoras}
                       onRecalcular={() => onRecalcularSeguradora(resultado)}
                       coberturaGlobal={coberturaGlobal}
+                      onImprimir={() => onImprimirProposta(resultado)}
                     />
                   </td>
                 );

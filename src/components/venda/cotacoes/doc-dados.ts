@@ -8,13 +8,22 @@ import { marcaExibicaoCard } from "@/lib/seguradora-marcas";
 import type { ResultadoCalculo } from "./quiver-resultado";
 import type { Form } from "@/components/venda/novo-lead/types";
 
+/** Nome do produto/plano de um card: "produto · nome", sem repetir quando os
+ * dois são iguais (ignorando caixa). */
+export function nomeDoPlano(r: Pick<ResultadoCalculo, "produto" | "nome">): string | null {
+  const produto = r.produto?.trim() ?? "";
+  const nome = r.nome?.trim() ?? "";
+  if (produto && nome && produto.toLowerCase() === nome.toLowerCase()) return produto;
+  return [produto, nome].filter(Boolean).join(" · ") || null;
+}
+
 /** Um `ResultadoCalculo` do Quiver (card por seguradora) → oferta do doc. */
 export function ofertaDoResultado(r: ResultadoCalculo): DocSeguradoraOferta {
   return {
     id: r.cardId,
     seguradora: r.seguradora,
     marca: marcaExibicaoCard(r),
-    planoNome: r.produto ? `${r.produto} · ${r.nome || ""}`.trim() : r.nome || null,
+    planoNome: nomeDoPlano(r),
     precoLabel: r.opcoes[0]?.avista ?? null,
     coberturasBasicas: r.coberturasBasicas,
     coberturasAdicionais: r.coberturasAdicionais,

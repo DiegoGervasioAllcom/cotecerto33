@@ -185,7 +185,11 @@ export function ImprimirCotacaoModal({
               </span>
               <span className="op-tx">
                 <strong>Impressão expressa</strong>
-                <small>Sai na hora com as 3 primeiras seguradoras e a versão resumida</small>
+                <small>
+                  {dadosRef.seguradoras.length === 1
+                    ? "Sai na hora com esta proposta e a versão resumida"
+                    : "Sai na hora com as 3 primeiras seguradoras e a versão resumida"}
+                </small>
               </span>
               <svg width={14} height={14}>
                 <use href="#i-chevron-right" />
@@ -290,6 +294,11 @@ export function ImprimirCotacaoModal({
             <div className="pr-cards">
               {dadosRef.seguradoras.map((s) => {
                 const on = config.seguradorasSelecionadas.includes(s.id);
+                const marca = s.marca ?? s.seguradora;
+                const plano =
+                  s.planoNome && s.planoNome.toLowerCase() !== marca.toLowerCase()
+                    ? s.planoNome
+                    : null;
                 return (
                   <div
                     key={s.id}
@@ -299,8 +308,20 @@ export function ImprimirCotacaoModal({
                     }
                     onClick={() => toggleSeguradora(s.id)}
                   >
-                    <SeguradoraBadge nome={s.marca ?? s.seguradora} tam="sm" />
-                    <div className="pr-nome">{s.marca ?? s.seguradora}</div>
+                    <SeguradoraBadge nome={marca} tam="sm" />
+                    <div className="pr-nome">{marca}</div>
+                    {plano && (
+                      <div
+                        className="pr-plano muted small"
+                        title={plano}
+                        style={{
+                          whiteSpace: "normal",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {plano}
+                      </div>
+                    )}
                     <div className="pr-preco">{s.precoLabel || "—"}</div>
                     <span className="pr-check">
                       {on && (

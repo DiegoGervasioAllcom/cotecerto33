@@ -1,9 +1,10 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { loginAs } from "./helpers";
 import {
   criarCotacaoComStatusExtra,
   criarCotacaoQuiverFixture,
   criarTentativaTransmissaoEnviada,
+  definirSeguradorasSelE2E,
   limparCotacaoComStatusExtra,
   limparCotacaoQuiverFixture,
   marcarCalculoVistoE2E,
@@ -94,6 +95,8 @@ test.describe("Imprimir cotação — modal comum aos 3 pontos de entrada", () =
     await expect(page.getByRole("heading", { name: "Imprimir cotação" })).toBeVisible();
     await expect(page.getByText("Configurar impressão", { exact: true })).toBeVisible();
     await expect(page.getByText("Impressão expressa", { exact: true })).toBeVisible();
+    // Comparativo inteiro (2 ofertas): o texto de proposta única não aparece.
+    await expect(page.getByText(/com esta proposta e a versão resumida/)).toHaveCount(0);
   });
 
   test("sem seguradora selecionada, o zod bloqueia a confirmação (mensagem de erro, sem preview)", async ({
@@ -225,6 +228,147 @@ test.describe("Imprimir cotação — modal comum aos 3 pontos de entrada", () =
       await expect(preview.locator("strong", { hasText: "Seguradora do exemplo" })).toBeVisible();
     } finally {
       await limparCotacaoComStatusExtra(extra);
+    }
+  });
+});
+
+/**
+ * Várias propostas da MESMA seguradora: o que as distingue é o nome do
+ * produto. A última tem produto igual à marca e nenhuma opção de preço.
+ */
+const PROPOSTAS_HDI = [
+  { produto: "HDI Auto Perfil", nome: "HDI AUTO PERFIL", avista: "R$ 2.100,00" },
+  { produto: "HDI Auto", nome: "Fit", avista: "R$ 2.200,00" },
+  { produto: "HDI Auto Básico", nome: "", avista: "R$ 2.300,00" },
+  { produto: "HDI", nome: "", avista: null },
+];
+const [PERFIL, FIT, BASICO] = ["HDI Auto Perfil", "HDI Auto · Fit", "HDI Auto Básico"];
+
+test.describe("Imprimir cotação — identificar o produto e imprimir uma proposta só", () => {
+  let fixture: CotacaoQuiverFixture;
+
+  test.beforeEach(async ({ page }) => {
+    test.setTimeout(45_000);
+    fixture = await criarCotacaoQuiverFixture();
+    await definirSeguradorasSelE2E(fixture.cotacaoId, ["HDI"]);
+    const res = await page.request.post("/api/webhooks/quiver", {
+      headers: QUIVER_WEBHOOK_HEADERS,
+      data: {
+        cotacaoId: fixture.cotacaoId,
+        temPremios: true,
+        cards: PROPOSTAS_HDI.map((p, index) => ({
+          index,
+          seguradora: "HDI",
+          produto: p.produto,
+          nome: p.nome,
+          opcoes: p.avista
+            ? [{ tipo: "Compreensiva", franquia: "Normal · R$ 3.000,00", avista: p.avista }]
+            : [],
+          coberturasBasicas: { Casco: "100% FIPE" },
+        })),
+      },
+    });
+    expect(res.ok()).toBeTruthy();
+    await marcarCalculoVistoE2E(fixture.cotacaoId);
+    await loginAs(page, fixture.email, fixture.senha);
+    await expect(page).not.toHaveURL(/\/auth/, { timeout: 15_000 });
+  });
+
+  test.afterEach(async () => {
+    if (fixture) await limparCotacaoQuiverFixture(fixture);
+  });
+
+  async function abrirCalculo(page: Page) {
+    await page.goto(`/venda/novo-lead?id=${fixture.cotacaoId}&step=5`);
+    await expect(page.getByText(/compare, personalize e escolha a seguradora/i)).toBeVisible({
+      timeout: 10_000,
+    });
+  }
+
+  /** O modal aberto pelo botão da proposta só conhece aquela proposta. */
+  async function conferirSoEstaProposta(page: Page, plano: string, preco: string) {
+    await expect(page.getByRole("heading", { name: "Imprimir cotação" })).toBeVisible();
+    await expect(page.getByText("Sai na hora com esta proposta e a versão resumida")).toBeVisible();
+    await page.getByText("Configurar impressão", { exact: true }).click();
+    await expect(page.getByText("1 de 1", { exact: false })).toBeVisible();
+    const card = page.locator(".pr-card");
+    await expect(card).toHaveCount(1);
+    await expect(card.locator(".pr-plano")).toHaveText(plano);
+    await expect(card.locator(".pr-preco")).toHaveText(preco);
+
+    await page.getByRole("button", { name: "Confirmar" }).click();
+    const doc = page.locator(".pv-doc");
+    await expect(doc).toContainText(plano);
+    for (const outro of [PERFIL, FIT, BASICO].filter((n) => n !== plano)) {
+      await expect(doc).not.toContainText(outro);
+    }
+  }
+
+  test("três produtos da mesma seguradora aparecem com nomes distintos abaixo da marca", async ({
+    page,
+  }) => {
+    await page.goto(`/venda/cotacoes/${fixture.cotacaoId}`);
+    await page.getByRole("button", { name: "Imprimir comparativo" }).click();
+    await page.getByText("Configurar impressão", { exact: true }).click();
+
+    const cards = page.locator(".pr-card");
+    await expect(cards).toHaveCount(4);
+    await expect(cards.locator(".pr-nome")).toHaveText(["HDI", "HDI", "HDI", "HDI"]);
+    // Só 3: o produto igual à marca não repete "HDI" embaixo de "HDI".
+    await expect(cards.locator(".pr-plano")).toHaveText([PERFIL, FIT, BASICO]);
+    await expect(cards.nth(3).locator(".pr-plano")).toHaveCount(0);
+    // O produto vem depois (abaixo) do nome da marca.
+    await expect(cards.first().locator(".pr-nome ~ .pr-plano")).toHaveText(PERFIL);
+  });
+
+  test("lista: o botão da proposta abre o modal só com a coluna clicada", async ({ page }) => {
+    await abrirCalculo(page);
+    // Colunas por menor preço: Perfil, Fit, Básico — clica a do meio.
+    await page.locator(".seg-acoes").nth(1).getByTitle("Imprimir só esta proposta").click();
+    await conferirSoEstaProposta(page, FIT, "R$ 2.200,00");
+  });
+
+  test("cartões: o botão da proposta abre o modal só com o cartão clicado", async ({ page }) => {
+    await abrirCalculo(page);
+    await page.getByTitle("Ver em cartões").click();
+    await page
+      .locator(".calc-card")
+      .filter({ hasText: "R$ 2.300,00" })
+      .getByTitle("Imprimir só esta proposta")
+      .click();
+    await conferirSoEstaProposta(page, BASICO, "R$ 2.300,00");
+  });
+
+  test("expressa com proposta única; depois, o Imprimir geral volta a oferecer todas", async ({
+    page,
+  }) => {
+    await abrirCalculo(page);
+    await page.locator(".seg-acoes").nth(1).getByTitle("Imprimir só esta proposta").click();
+    await page.getByText("Impressão expressa", { exact: true }).click();
+    const doc = page.locator(".pv-doc");
+    await expect(doc).toContainText(FIT);
+    await expect(doc).not.toContainText(PERFIL);
+
+    await abrirCalculo(page);
+    await page.locator(".seg-acoes").nth(1).getByTitle("Imprimir só esta proposta").click();
+    await page.locator(".modal-h .x").click();
+    await expect(page.getByRole("heading", { name: "Imprimir cotação" })).toBeHidden();
+    await page.locator('[data-tour="calc-imprimir"]').click();
+    await page.getByText("Configurar impressão", { exact: true }).click();
+    await expect(page.getByText("3 de 4", { exact: false })).toBeVisible();
+    await expect(page.locator(".pr-card")).toHaveCount(4);
+  });
+
+  test("NEGATIVO: proposta sem preço não pode ser impressa (lista e cartões)", async ({ page }) => {
+    await abrirCalculo(page);
+    for (const visao of ["Ver em lista comparativa", "Ver em cartões"]) {
+      await page.getByTitle(visao).click();
+      // Sem preço vai para o fim da ordenação: é a 4ª proposta.
+      const acoes = page.locator(".seg-acoes");
+      await expect(acoes).toHaveCount(4);
+      await expect(acoes.nth(3).getByTitle("Sem preço para imprimir")).toBeDisabled();
+      await expect(acoes.nth(3).getByTitle("Imprimir só esta proposta")).toHaveCount(0);
+      await expect(acoes.first().getByTitle("Imprimir só esta proposta")).toBeEnabled();
     }
   });
 });
