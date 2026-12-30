@@ -48,7 +48,9 @@ test.describe("Personalizar por seguradora — passo Coberturas (V12.3.7)", () =
     await expect(aba).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByTestId("seg-row-Mapfre")).toBeHidden();
     await page.reload();
-    await expect(page.getByText("Personalizar por seguradora")).toBeVisible({ timeout: 15_000 });
+    // Espera a linha existir: sem isso, "oculta" passaria antes de o rascunho carregar.
+    await expect(page.getByTestId("seg-row-Mapfre")).toBeAttached({ timeout: 15_000 });
+    await expect(aba).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByTestId("seg-row-Mapfre")).toBeHidden();
   });
 
@@ -102,6 +104,36 @@ test.describe("Personalizar por seguradora — passo Coberturas (V12.3.7)", () =
       timeout: 10_000,
     });
     expect(await lerAjustesSeguradoraE2E(fixture?.cotacaoId ?? "")).toHaveLength(0);
+  });
+
+  test("erro ao gravar com o bloco já recolhido aparece fora dele, com a seguradora", async ({
+    page,
+  }) => {
+    await abrir(page);
+    await virarPropostaE2E(fixture?.cotacaoId ?? "");
+    await page.getByTestId("seg-row-Mapfre").getByLabel("Carro reserva").selectOption({ index: 1 });
+    await abrirCoberturas(page); // clicar na aba aberta recolhe, antes do fim do debounce
+    await expect(page.getByTestId("seg-row-Mapfre")).toBeHidden();
+    const alerta = page.locator(".seg-perso").getByRole("alert");
+    await expect(alerta).toHaveText(/Mapfre:.*já virou proposta/, { timeout: 10_000 });
+
+    // Reaberto, o erro volta para a linha, sem duplicar.
+    await abrirCoberturas(page);
+    await expect(alerta).toHaveCount(1);
+    await expect(page.getByTestId("seg-row-Mapfre").getByRole("alert")).toBeVisible();
+  });
+
+  test("edição válida seguida de recolher é gravada, sem aviso", async ({ page }) => {
+    await abrir(page);
+    await page
+      .getByTestId("seg-row-Porto")
+      .getByLabel("1ª opção de franquia")
+      .selectOption("Reduzida 25%");
+    await abrirCoberturas(page); // recolhe
+    await expect
+      .poll(async () => (await lerAjustesSeguradoraE2E(fixture?.cotacaoId ?? "")).length)
+      .toBe(1);
+    await expect(page.locator(".seg-perso").getByRole("alert")).toHaveCount(0);
   });
 
   const cardPorto = {

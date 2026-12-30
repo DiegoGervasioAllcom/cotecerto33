@@ -275,6 +275,8 @@ test.describe("roteiro de vendas", () => {
     await posicionarTutorial(page, vendedor.userId, "sales", 2, 10);
     const dialog = await esperarPasso(page, "E depois personalize por seguradora", "11 / 12");
     await expectSpotlightAround(page, page.locator(".seg-perso"));
+    // Fora do tutorial o bloco começa recolhido; aqui os campos citados aparecem.
+    await expect(page.locator(".seg-perso").getByLabel("Carro reserva").first()).toBeVisible();
 
     await page.waitForTimeout(1_700);
     expect(mutations, "o preview de Coberturas não pode gravar nem chamar RPC").toEqual([]);
