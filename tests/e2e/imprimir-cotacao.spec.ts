@@ -294,11 +294,12 @@ test.describe("Imprimir cotação — identificar o produto e imprimir uma propo
     const card = page.locator(".pr-card");
     await expect(card).toHaveCount(1);
     await expect(card.locator(".pr-plano")).toHaveText(plano);
-    await expect(card.locator(".pr-preco")).toHaveText(preco);
+    await expect(card.locator(".pr-preco")).toHaveCount(0); // o produto já identifica
 
     await page.getByRole("button", { name: "Confirmar" }).click();
     const doc = page.locator(".pv-doc");
     await expect(doc).toContainText(plano);
+    await expect(doc).toContainText(preco);
     for (const outro of [PERFIL, FIT, BASICO].filter((n) => n !== plano)) {
       await expect(doc).not.toContainText(outro);
     }
@@ -317,6 +318,9 @@ test.describe("Imprimir cotação — identificar o produto e imprimir uma propo
     // Só 3: o produto igual à marca não repete "HDI" embaixo de "HDI".
     await expect(cards.locator(".pr-plano")).toHaveText([PERFIL, FIT, BASICO]);
     await expect(cards.nth(3).locator(".pr-plano")).toHaveCount(0);
+    // O valor só aparece no card que não tem nome de produto.
+    await expect(cards.locator(".pr-preco")).toHaveCount(1);
+    await expect(cards.nth(3).locator(".pr-preco")).toBeVisible();
     // O produto vem depois (abaixo) do nome da marca.
     await expect(cards.first().locator(".pr-nome ~ .pr-plano")).toHaveText(PERFIL);
   });
@@ -430,18 +434,17 @@ test.describe("Imprimir cotação — escolher a franquia que sai no documento",
     if (fixture) await limparCotacaoQuiverFixture(fixture);
   });
 
-  test("abre na normal; a reduzida e 'Todas' mudam o card e o documento", async ({ page }) => {
+  test("abre na normal; a reduzida e 'Todas' mudam o documento", async ({ page }) => {
     await page.getByText("Configurar impressão", { exact: true }).click();
     const grupo = page.getByRole("group", { name: /^Franquia de Suhai/i });
     const normal = grupo.getByRole("button", { name: "Normal 100% · R$ 6.560,00" });
     const reduzida = grupo.getByRole("button", { name: "Reduzida 50% · R$ 3.280,00" });
     await expect(grupo.getByRole("button")).toHaveCount(3); // sem a faixa vazia
     await expect(normal).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".pr-card .pr-preco")).toHaveText("R$ 4.528,54");
+    await expect(page.locator(".pr-card .pr-preco")).toHaveCount(0);
 
     await reduzida.click();
     await expect(normal).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".pr-card.on .pr-preco")).toHaveText("R$ 4.871,10");
     await page.getByRole("button", { name: "Confirmar" }).click();
     const doc = page.locator(".pv-doc");
     await expect(doc).toContainText("R$ 4.871,10");
@@ -453,6 +456,16 @@ test.describe("Imprimir cotação — escolher a franquia que sai no documento",
     await page.getByRole("button", { name: "Confirmar" }).click();
     await expect(doc).toContainText("R$ 4.871,10");
     await expect(doc).toContainText("R$ 4.528,54");
+  });
+
+  test("valor no card só quando não há nome de produto", async ({ page }) => {
+    await page.locator(".modal-h .x").click();
+    await page.locator('[data-tour="calc-imprimir"]').click();
+    await page.getByText("Configurar impressão", { exact: true }).click();
+    const cards = page.locator(".pr-card");
+    await expect(cards).toHaveCount(2);
+    await expect(cards.filter({ hasText: "Porto" }).locator(".pr-preco")).toHaveText("R$ 2.000,00");
+    await expect(cards.filter({ hasText: "Compreensiva" }).locator(".pr-preco")).toHaveCount(0);
   });
 
   test("impressão expressa sai só com a normal", async ({ page }) => {
