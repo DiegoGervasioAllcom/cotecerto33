@@ -12,6 +12,8 @@ import {
   type FaixaPrecoCalculo,
   type OrdemCalculo,
 } from "@/components/venda/cotacoes/quiver-resultado";
+import { CalculoFiltroSeguradora } from "./CalculoFiltroSeguradora";
+import type { OpcaoSeguradora } from "./filtro-seguradora";
 
 export type CalcView = "lista" | "cards";
 
@@ -22,6 +24,9 @@ type Props = {
   onSetOrdem: (ordem: OrdemCalculo) => void;
   faixa: FaixaPrecoCalculo;
   onSetFaixa: (faixa: FaixaPrecoCalculo) => void;
+  seguradoras: readonly OpcaoSeguradora[];
+  seguradorasFiltro: readonly string[];
+  onSetSeguradorasFiltro: (selecionadas: string[]) => void;
   podeImprimir: boolean;
   onImprimir: () => void;
   podeRecalcular: boolean;
@@ -37,6 +42,9 @@ export function CalculoToolbar({
   onSetOrdem,
   faixa,
   onSetFaixa,
+  seguradoras,
+  seguradorasFiltro,
+  onSetSeguradorasFiltro,
   podeImprimir,
   onImprimir,
   podeRecalcular,
@@ -54,6 +62,11 @@ export function CalculoToolbar({
         )}
       </div>
       <div className="calc-bar-r">
+        <CalculoFiltroSeguradora
+          opcoes={seguradoras}
+          selecionadas={seguradorasFiltro}
+          onChange={onSetSeguradorasFiltro}
+        />
         <select
           className="select-mini"
           aria-label="Faixa de preço"
